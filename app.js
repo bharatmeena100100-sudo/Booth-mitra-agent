@@ -1,0 +1,1169 @@
+/* Booth Mitra — app logic. Pure vanilla JS, no build step. Data lives in localStorage. */
+(function () {
+  'use strict';
+
+  /* ---------- helpers ---------- */
+  var KEY = 'boothMitra.v1';
+  var UNDO_MS = 5 * 60 * 1000;
+  var $ = function (id) { return document.getElementById(id); };
+  var qsa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  };
+  var num = function (n) { return (Number(n) || 0).toLocaleString('en-IN'); };
+  var pct = function (a, b) { return b > 0 ? Math.round(a / b * 1000) / 10 : 0; };
+  var pctS = function (a, b) { return pct(a, b).toFixed(1) + '%'; };
+  var timeS = function (ts) {
+    if (!ts) return '--:--';
+    var d = new Date(ts);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  };
+
+  /* ---------- i18n: key: [hindi, english] ---------- */
+  var I18N = {
+    appName: ['बूथ मित्र', 'Booth Mitra'],
+    tagline: ['चुनाव बूथ प्रबंधन प्रणाली', 'Election Booth Management System'],
+    splashCheck: ['लोकल डेटाबेस व लॉगिन जाँच रहे हैं…', 'Checking local database & session…'],
+    agentLogin: ['एजेंट लॉगिन', 'Agent Login'],
+    mobile: ['मोबाइल नंबर (+91)', 'Mobile number (+91)'],
+    mobilePh: ['10 अंकों का नंबर', '10-digit number'],
+    or: ['या', 'or'],
+    email: ['ईमेल आईडी', 'Email ID'],
+    login: ['लॉगिन करें', 'Login'],
+    demo: ['डेमो मोड (बिना लॉगिन)', 'Demo Mode (no login)'],
+    chooseTheme: ['थीम चुनें', 'Choose Theme'],
+    colorFamily: ['रंग शैली', 'Colour style'],
+    dark: ['डार्क', 'Dark'],
+    light: ['लाइट', 'Light'],
+    auto: ['सिस्टम', 'Auto'],
+    newAgent: ['नया एजेंट रजिस्ट्रेशन? फॉर्म भरें', 'New agent? Register (New Request)'],
+    newAgentTitle: ['नया एजेंट', 'New Agent'],
+    allRequired: ['सभी फील्ड अनिवार्य हैं', 'All fields are required'],
+    fullName: ['पूरा नाम', 'Full name'],
+    namePh: ['केवल अक्षर', 'Letters only'],
+    mobileShort: ['मोबाइल नंबर', 'Mobile number'],
+    refBy: ['रेफरेंस / किसके माध्यम से', 'Referred by'],
+    refPh: ['प्रभारी का नाम', 'In-charge name'],
+    candidate: ['उम्मीदवार', 'Candidate'],
+    candPh: ['नाम', 'Name'],
+    post: ['पद', 'Post'],
+    allotBooth: ['आवंटित बूथ', 'Assigned booth'],
+    boothPh: ['बूथ नं.', 'Booth no.'],
+    ward: ['वार्ड', 'Ward'],
+    wardPh: ['वार्ड नं.', 'Ward no.'],
+    desk: ['डेस्क / टेबल', 'Desk / Table'],
+    submitReq: ['रिक्वेस्ट सबमिट करें', 'Submit request'],
+    approvalStatus: ['अप्रूवल स्टेटस', 'Approval status'],
+    boothSelectTitle: ['बूथ चयन', 'Select Booth'],
+    boothWardPick: ['बूथ और वार्ड चुनें', 'Choose booth & ward'],
+    boothNameNo: ['बूथ नाम / नंबर', 'Booth name / no.'],
+    allWards: ['सभी वार्ड', 'All wards'],
+    localDb: ['लोकल डेटा (Room DB)', 'Local data (Room DB)'],
+    openSearch: ['स्मार्ट सर्च खोलें', 'Open Smart Search'],
+    booth: ['बूथ', 'Booth'],
+    boothTitle: ['बूथ', 'Booth'],
+    totalVoters: ['कुल वोटर', 'Total voters'],
+    voted: ['वोट पड़े', 'Voted'],
+    searchPh: ['नाम, EPIC या क्रम संख्या खोजें', 'Search name, EPIC or serial no.'],
+    all: ['सभी', 'All'],
+    pending: ['Pending', 'Pending'],
+    noResult: ['कोई वोटर नहीं मिला', 'No voters found'],
+    showing: ['दिख रहे', 'Showing'],
+    markVoted: ['Mark Voted', 'Mark Voted'],
+    votedOn: ['Voted', 'Voted'],
+    voterDetails: ['वोटर विवरण', 'Voter Details'],
+    father: ['पिता', 'Father'],
+    husband: ['पति', 'Husband'],
+    serial: ['क्रम', 'Serial'],
+    part: ['भाग', 'Part'],
+    house: ['मकान', 'House'],
+    slipSend: ['पर्ची भेजें / प्रिंट करें', 'Send / print slip'],
+    shWa: ['WhatsApp पर भेजें', 'Send on WhatsApp'],
+    shSheet: ['अन्य ऐप्स (Share Sheet)', 'Other apps (Share Sheet)'],
+    shPrint: ['प्रिंट प्रीव्यू', 'Print preview'],
+    undo: ['पूर्ववत करें (Undo)', 'Undo'],
+    undoLeft: ['मिनट बचे', 'min left'],
+    turnoutTitle: ['लाइव टर्नआउट', 'Live Turnout'],
+    syncNow: ['Sync Now', 'Sync Now'],
+    totalCast: ['कुल वोट पड़े', 'Total votes cast'],
+    voted2: ['मतदान', 'voted'],
+    remaining: ['बाकी', 'remaining'],
+    byGender: ['लिंग के अनुसार', 'By Gender'],
+    byAge: ['आयु वर्ग के अनुसार', 'By Age Group'],
+    wardTurnout: ['वार्ड-वार मतदान', 'Ward-wise Turnout'],
+    recent: ['हाल की एंट्री', 'Recent entries'],
+    male: ['पुरुष', 'Male'],
+    female: ['महिला', 'Female'],
+    other: ['अन्य', 'Other'],
+    young: ['युवा 18–30', 'Young 18–30'],
+    middle: ['मध्यम 31–50', 'Middle 31–50'],
+    senior: ['वरिष्ठ 51+', 'Senior 51+'],
+    wName: ['वार्ड', 'Ward'],
+    wTotal: ['कुल', 'Total'],
+    wVotes: ['वोट', 'Votes'],
+    wPct: ['% मतदान', '% Turnout'],
+    total: ['कुल', 'Total'],
+    votesWord: ['वोट', 'votes'],
+    turnoutWord: ['मतदान', 'turnout'],
+    dupMsg: ['पर पहले से टिक', 'already marked on'],
+    noEntries: ['अभी कोई एंट्री नहीं', 'No entries yet'],
+    settingsTitle: ['सेटिंग', 'Settings'],
+    s1: ['1. भाषा व थीम', '1. Language & Theme'],
+    s2: ['2. वोटर पर्ची', '2. Voter Slip'],
+    s3: ['3. ऑफलाइन सिंक व डेटा', '3. Offline Sync & Data'],
+    s4: ['4. वोटर डेटा सोर्स', '4. Voter Data Source'],
+    s5: ['5. सुरक्षा व रीसेट', '5. Security & Reset'],
+    s6: ['6. ऐप के बारे में', '6. About'],
+    language: ['भाषा', 'Language'],
+    largeFont: ['बड़े अक्षर (वरिष्ठ एजेंट)', 'Large text (senior agents)'],
+    footer: ['पर्ची का फुटर संदेश', 'Slip footer message'],
+    showCand: ['पर्ची पर उम्मीदवार नाम दिखाएँ', 'Show candidate name on slip'],
+    helpline: ['हेल्पलाइन नंबर', 'Helpline number'],
+    call: ['कॉल करें', 'Call'],
+    connMode: ['कनेक्शन मोड', 'Connection mode'],
+    roomCode: ['रूम कोड', 'Room code'],
+    showCode: ['कोड दिखाएं / शेयर', 'Show / share code'],
+    connect: ['कनेक्ट करें', 'Connect'],
+    isolate: ['बूथ आइसोलेशन (केवल चुने बूथ का डेटा)', 'Booth isolation (selected booth only)'],
+    forceOffline: ['ऑफलाइन मोड (टेस्ट)', 'Offline mode (test)'],
+    devices: ['जुड़े डिवाइस', 'Connected devices'],
+    lastSync: ['आख़िरी सिंक', 'Last sync'],
+    syncNowFull: ['अभी सिंक करें (Sync Now)', 'Sync Now'],
+    exportWa: ['WhatsApp एक्सपोर्ट', 'WhatsApp export'],
+    importWa: ['इम्पोर्ट (पेस्ट)', 'Import (paste)'],
+    sheetUrl: ['Google Sheet (Publish to web → CSV) लिंक', 'Google Sheet (Publish to web → CSV) link'],
+    loadSheet: ['शीट से लोड करें', 'Load from sheet'],
+    csvFile: ['CSV फ़ाइल इम्पोर्ट', 'Import CSV file'],
+    loadDemo: ['डेमो डेटा लोड करें', 'Load demo data'],
+    exportCsv: ['CSV एक्सपोर्ट', 'Export CSV'],
+    undoOn: ['5 मिनट में Undo की अनुमति', 'Allow Undo within 5 minutes'],
+    logout: ['लॉग आउट', 'Log out'],
+    reset: ['सारा लोकल डेटा रीसेट करें', 'Reset all local data'],
+    navSearch: ['खोज', 'Search'],
+    navTurnout: ['टर्नआउट', 'Turnout'],
+    navSettings: ['सेटिंग', 'Settings'],
+    close: ['बंद करें', 'Close'],
+    online: ['Online', 'Online'],
+    offline: ['Offline', 'Offline'],
+    synced: ['सिंक हो गया', 'Synced'],
+    locked: ['लॉक्ड: केवल बूथ', 'Locked: booth only'],
+    slipFooterDef: ['कृपया अपना कीमती वोट अवश्य दें।', 'Please cast your valuable vote.'],
+    voterRecords: ['वोटर रिकॉर्ड', 'voter records'],
+    needBooth: ['पहले बूथ चुनें', 'Select a booth first'],
+    bad: ['गलत इनपुट', 'Invalid input']
+  };
+
+  var MSG = {
+    loginErr: ['सही 10 अंकों का मोबाइल या ईमेल डालें', 'Enter a valid 10-digit mobile or email'],
+    marked: ['वोट मार्क हो गया', 'Marked as voted'],
+    undone: ['वोट Undo किया गया', 'Vote undone'],
+    dup: ['ALREADY_VOTED', 'ALREADY_VOTED'],
+    regOk: ['रिक्वेस्ट सबमिट हो गई — अप्रूवल लंबित', 'Request submitted — approval pending'],
+    regErr: ['सभी फील्ड सही भरें (नाम, मोबाइल, ईमेल…)', 'Fill all fields correctly (name, mobile, email…)'],
+    synced: ['सिंक पूरा', 'Sync complete'],
+    offlineQ: ['ऑफलाइन — टिक कतार में सेव हैं', 'Offline — ticks queued locally'],
+    btNo: ['इस ब्राउज़र में Bluetooth उपलब्ध नहीं (Chrome Android चाहिए)', 'Bluetooth not available in this browser (needs Chrome on Android)'],
+    btOk: ['प्रिंटर जुड़ा:', 'Printer connected:'],
+    loaded: ['डेटा लोड हुआ:', 'Data loaded:'],
+    loadErr: ['डेटा लोड नहीं हो सका', 'Could not load data'],
+    imported: ['इम्पोर्ट पूरा:', 'Import done:'],
+    isoBlock: ['दूसरे बूथ का डेटा आइसोलेशन के कारण रोका गया', 'Other-booth data blocked by isolation'],
+    connInfo: ['डेमो: असली क्लाउड/Bluetooth सिंक के लिए बैकएंड जोड़ना होगा। रूम कोड:', 'Demo: real cloud/Bluetooth sync needs a backend. Room code:'],
+    confirmReset: ['सारा लोकल डेटा मिट जाएगा। जारी रखें?', 'All local data will be erased. Continue?'],
+    copied: ['कॉपी हुआ', 'Copied']
+  };
+
+  /* ---------- state ---------- */
+  function defaults() {
+    return {
+      theme: { family: 'sky', mode: 'light' },
+      lang: 'both',
+      large: false,
+      session: null,
+      voters: [],
+      logs: [],
+      queue: [],
+      requests: [],
+      booth: '',
+      ward: 'all',
+      desk: 'Table A',
+      lock: true,
+      forceOffline: false,
+      conn: 'cloud',
+      rooms: {},
+      lastSync: null,
+      lastDup: null,
+      sheetUrl: '',
+      undoOn: true,
+      agent: '',
+      slip: {
+        cand: '[उम्मीदवार]',
+        post: '[चुनाव / पद]',
+        footer: 'कृपया अपना कीमती वोट अवश्य दें।',
+        showCand: true,
+        helpline: ''
+      }
+    };
+  }
+
+  var S = defaults();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var o = JSON.parse(raw), d = defaults();
+        S = Object.assign(d, o);
+        S.theme = Object.assign(d.theme, o.theme || {});
+        S.slip = Object.assign(d.slip, o.slip || {});
+        ['voters', 'logs', 'queue', 'requests'].forEach(function (k) {
+          if (!Array.isArray(S[k])) S[k] = [];
+        });
+        if (!S.rooms || typeof S.rooms !== 'object') S.rooms = {};
+      }
+    } catch (e) {
+      S = defaults();
+    }
+  }
+
+  var cur = 0, ui = { filter: 'all', query: '', voterId: null };
+  var T = function (k) {
+    var p = I18N[k] || MSG[k];
+    if (!p) return k;
+    return S.lang === 'hi' ? p[0] : S.lang === 'en' ? p[1] : (p[0] === p[1] ? p[0] : p[0] + ' / ' + p[1]);
+  };
+  var M = function (k) {
+    var p = MSG[k];
+    return S.lang === 'hi' ? p[0] : S.lang === 'en' ? p[1] : (p[0] + ' / ' + p[1]);
+  };
+
+  /* ---------- data model ---------- */
+  var HEADER_MAP = {
+    'booth no & name': 'booth',
+    'booth no & name (बूथ)': 'booth',
+    'ward no': 'ward',
+    'ward no (वार्ड)': 'ward',
+    'part no': 'part',
+    'part no (भाग सं.)': 'part',
+    'serial no': 'serial',
+    'serial no (क्रम सं.)': 'serial',
+    'voter name': 'name',
+    'voter name (मतदाता का नाम)': 'name',
+    'guardian name': 'guardian',
+    'guardian name (पिता/पति का नाम)': 'guardian',
+    'relation': 'relation',
+    'relation (संबंध)': 'relation',
+    'epic no': 'epic',
+    'epic no (वोटर ID)': 'epic',
+    'license / ref no': 'ref',
+    'license / ref no (लाइसेंस सं.)': 'ref',
+    'age': 'age',
+    'age (आयु)': 'age',
+    'gender': 'gender',
+    'gender (लिंग)': 'gender',
+    'house no': 'house',
+    'house no (मकान सं.)': 'house',
+    'voting status': 'status',
+    'voting status (वोट स्थिति)': 'status',
+    'marked by desk': 'desk',
+    'marked by desk (डेस्क)': 'desk'
+  };
+
+  var CSV_HEAD = [
+    'Booth No & Name (बूथ)', 'Ward No (वार्ड)', 'Part No (भाग सं.)', 'Serial No (क्रम सं.)',
+    'Voter Name (मतदाता का नाम)', 'Guardian Name (पिता/पति का नाम)', 'Relation (संबंध)',
+    'EPIC No (वोटर ID)', 'License / Ref No (लाइसेंस सं.)', 'Age (आयु)', 'Gender (लिंग)',
+    'House No (मकान सं.)', 'Voting Status (वोट स्थिति)', 'Marked By Desk (डेस्क)'
+  ];
+  var CSV_KEYS = ['booth', 'ward', 'part', 'serial', 'name', 'guardian', 'relation', 'epic', 'ref', 'age', 'gender', 'house', 'status', 'desk'];
+
+  function boothNo(b) { var m = String(b || '').match(/\d+/); return m ? m[0] : '0'; }
+  function normGender(g) {
+    g = String(g || '').trim().toLowerCase();
+    if (/^(m|male|पुरुष|पु)/.test(g)) return 'M';
+    if (/^(f|female|स्त्री|महिला|म)/.test(g)) return 'F';
+    return 'O';
+  }
+  function normStatus(s) {
+    s = String(s || '').trim().toLowerCase();
+    if (s === 'voted') return 'Voted';
+    if (s === 'deleted') return 'Deleted';
+    return 'Pending';
+  }
+  function makeVoter(r) {
+    var v = {
+      booth: String(r.booth || '').trim(),
+      ward: parseInt(r.ward, 10) || 0,
+      part: String(r.part || '').trim(),
+      serial: parseInt(r.serial, 10) || 0,
+      name: String(r.name || '').trim(),
+      guardian: String(r.guardian || '').trim(),
+      relation: String(r.relation || '').trim(),
+      epic: String(r.epic || '').trim(),
+      ref: String(r.ref || '').trim(),
+      age: parseInt(r.age, 10) || 0,
+      gender: normGender(r.gender),
+      house: String(r.house || '').trim(),
+      status: normStatus(r.status),
+      desk: String(r.desk || '').trim(),
+      votedAt: r.votedAt || null
+    };
+    v.id = boothNo(v.booth) + '-' + v.part + '-' + v.serial + '-' + v.epic;
+    if (v.status !== 'Voted') {
+      v.desk = v.status === 'Pending' ? '' : v.desk;
+    }
+    return v;
+  }
+  function rebuildLogs() {
+    S.logs = S.voters.filter(function (v) { return v.status === 'Voted'; }).map(function (v) {
+      return { id: v.id, desk: v.desk || 'Table A', ts: v.votedAt || null, agent: S.agent || '' };
+    });
+  }
+  function generateDemo() {
+    var fn = ['रामलाल', 'सुनीता', 'मोहन', 'गीता', 'भंवर', 'कमला', 'सुरेश', 'पूजा', 'राजू', 'अनीता', 'दिनेश', 'मीना', 'हरि', 'ललिता', 'महेश', 'सीमा'];
+    var ln = ['शर्मा', 'देवी', 'सिंह', 'कुमारी', 'मीणा', 'गुर्जर', 'यादव', 'जाट'];
+    var g = ['श्यामलाल', 'रामनिवास', 'भंवर सिंह', 'मोहन सिंह', 'कालू राम', 'नरसी लाल'];
+    var rows = [], now = Date.now(), booths = [['45 - सरकारी विद्यालय (डेमो)', 60], ['46 - राजकीय प्राथमिक विद्यालय (डेमो)', 20]];
+    booths.forEach(function (b) {
+      for (var i = 0; i < b[1]; i++) {
+        var female = i % 2 === 1, ward = (i % 4) + 1, voted = i % 3 === 0;
+        rows.push(makeVoter({
+          booth: b[0],
+          ward: ward,
+          part: 10 + ward,
+          serial: i + 1,
+          name: fn[(i * 5) % fn.length] + ' ' + ln[(i * 3) % ln.length],
+          guardian: g[i % g.length],
+          relation: female && i % 4 === 1 ? 'पति' : 'पिता',
+          epic: 'RJX' + (1234000 + i + (boothNo(b[0]) === '46' ? 500 : 0)),
+          ref: 'मूल नामावली',
+          age: 18 + ((i * 7) % 62),
+          gender: female ? 'स्त्री' : 'पुरुष',
+          house: 100 + ((i * 13) % 150),
+          status: voted ? 'Voted' : 'Pending',
+          desk: voted ? ['Table A', 'Table B', 'Table C'][i % 9 % 3] : '',
+          votedAt: voted ? now - (30 + i * 3) * 60000 : null
+        }));
+      }
+    });
+    return rows;
+  }
+  function setVoters(rows, keepLogs) {
+    S.voters = rows;
+    S.queue = [];
+    var booths = boothList();
+    if (booths.indexOf(S.booth) < 0) S.booth = booths[0] || '';
+    S.ward = 'all';
+    if (!keepLogs) rebuildLogs();
+    save();
+  }
+  function boothList() {
+    var seen = {}, out = [];
+    S.voters.forEach(function (v) {
+      if (v.booth && !seen[v.booth]) { seen[v.booth] = 1; out.push(v.booth); }
+    });
+    return out;
+  }
+  function scoped() {
+    return S.voters.filter(function (v) {
+      return v.status !== 'Deleted' && (!S.lock || !S.booth || v.booth === S.booth);
+    });
+  }
+  function byId(id) {
+    for (var i = 0; i < S.voters.length; i++) if (S.voters[i].id === id) return S.voters[i];
+    return null;
+  }
+  function isOnline() { return !S.forceOffline && navigator.onLine !== false; }
+  function canUndo(v) { return S.undoOn && v && v.status === 'Voted' && v.votedAt && (Date.now() - v.votedAt) < UNDO_MS; }
+
+  /* ---------- CSV parser & exporter ---------- */
+  function parseCSV(text) {
+    var rows = [], row = [], field = '', inQuotes = false, i = 0, s = String(text || '').replace(/^\uFEFF/, '');
+    while (i < s.length) {
+      var ch = s[i], next = s[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') { field += '"'; i += 2; continue; }
+        if (ch === '"') { inQuotes = false; i++; continue; }
+        field += ch; i++; continue;
+      }
+      if (ch === '"') { inQuotes = true; i++; continue; }
+      if (ch === ',') { row.push(field); field = ''; i++; continue; }
+      if (ch === '\r' && next === '\n') { row.push(field); rows.push(row); row = []; field = ''; i += 2; continue; }
+      if (ch === '\n' || ch === '\r') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+      field += ch; i++;
+    }
+    if (field.length || row.length) { row.push(field); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+  }
+  function votersFromCSV(text) {
+    var grid = parseCSV(text);
+    if (!grid.length) return [];
+    var headers = grid[0].map(function (h) { return String(h || '').trim().toLowerCase(); });
+    var mapIdx = {};
+    headers.forEach(function (h, idx) {
+      if (HEADER_MAP[h]) mapIdx[HEADER_MAP[h]] = idx;
+      else {
+        var base = h.replace(/\([^)]*\)/g, '').trim();
+        if (HEADER_MAP[base]) mapIdx[HEADER_MAP[base]] = idx;
+      }
+    });
+    var out = [];
+    for (var r = 1; r < grid.length; r++) {
+      var cells = grid[r], rec = {};
+      CSV_KEYS.forEach(function (k, fallbackIdx) {
+        var idx = mapIdx[k] !== undefined ? mapIdx[k] : fallbackIdx;
+        rec[k] = cells[idx] !== undefined ? cells[idx] : '';
+      });
+      if (rec.name || rec.epic || rec.serial) out.push(makeVoter(rec));
+    }
+    return out;
+  }
+  function exportVotersCSV() {
+    var escCell = function (val) {
+      var str = String(val == null ? '' : val);
+      if (/[",\n\r]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
+      return str;
+    };
+    var lines = [CSV_HEAD.map(escCell).join(',')];
+    S.voters.forEach(function (v) {
+      lines.push(CSV_KEYS.map(function (k) { return escCell(v[k]); }).join(','));
+    });
+    var blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'booth-mitra-voters.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  /* ---------- voting actions ---------- */
+  function pushTick(type, v) {
+    if (isOnline()) { S.lastSync = Date.now(); return; }
+    S.queue.push({ type: type, id: v.id, desk: S.desk, ts: Date.now(), b: boothNo(v.booth) });
+  }
+  function mark(id) {
+    var v = byId(id); if (!v) return;
+    if (v.status === 'Voted') {
+      S.lastDup = { name: v.name, serial: v.serial, desk: v.desk || '—' };
+      save();
+      openModal({
+        title: 'ALREADY_VOTED',
+        body: '<p><b>' + esc(v.name) + '</b> (#' + esc(v.serial) + ')<br>' + esc(v.desk) + ' · ' + timeS(v.votedAt) + '</p>',
+        ok: null
+      });
+      refresh();
+      return;
+    }
+    v.status = 'Voted';
+    v.desk = S.desk;
+    v.votedAt = Date.now();
+    S.logs.push({ id: v.id, desk: S.desk, ts: v.votedAt, agent: S.agent || '' });
+    pushTick('mark', v);
+    save();
+    toast(M('marked'));
+    refresh();
+  }
+  function undo(id) {
+    var v = byId(id); if (!canUndo(v)) return;
+    v.status = 'Pending';
+    v.desk = '';
+    v.votedAt = null;
+    S.logs = S.logs.filter(function (l) { return l.id !== id; });
+    pushTick('undo', v);
+    save();
+    toast(M('undone'));
+    refresh();
+  }
+
+  /* ---------- UI plumbing ---------- */
+  function toast(msg) {
+    var t = $('toast'); if (!t) return;
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.add('hidden'); }, 2600);
+  }
+  var modalOk = null;
+  function openModal(o) {
+    $('modalTitle').textContent = o.title || '';
+    $('modalBody').innerHTML = o.body || '';
+    var ta = $('modalText');
+    if (o.text !== undefined) {
+      ta.classList.remove('hidden');
+      ta.value = o.text;
+      ta.readOnly = !!o.readonly;
+    } else {
+      ta.classList.add('hidden');
+    }
+    var ok = $('modalOk');
+    if (o.ok) { ok.classList.remove('hidden'); ok.textContent = o.ok; }
+    else { ok.classList.add('hidden'); }
+    modalOk = o.onOk || null;
+    $('modal').classList.remove('hidden');
+  }
+  function closeModal() {
+    $('modal').classList.add('hidden');
+    modalOk = null;
+  }
+
+  function resolvedMode() {
+    var m = S.theme.mode;
+    if (m === 'auto') return (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    return m;
+  }
+  function applyTheme() {
+    var name = S.theme.family + '-' + resolvedMode();
+    document.documentElement.setAttribute('data-theme', name);
+    document.documentElement.classList.toggle('large', !!S.large);
+    qsa('#modeRow [data-mode], #setMode [data-mode]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.mode === S.theme.mode);
+    });
+    qsa('#familyRow [data-family], #setFamily [data-family]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.family === S.theme.family);
+    });
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt) mt.content = getComputedStyle(document.documentElement).getPropertyValue('--bar-bg').trim() || '#0284C7';
+  }
+  function applyI18n() {
+    document.documentElement.lang = S.lang === 'en' ? 'en' : 'hi';
+    qsa('[data-i18n]').forEach(function (el) { el.textContent = T(el.getAttribute('data-i18n')); });
+    qsa('[data-i18n-ph]').forEach(function (el) { el.placeholder = T(el.getAttribute('data-i18n-ph')); });
+    qsa('.lang-btn,#setLang [data-lang]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.lang === S.lang);
+    });
+    if ($('splashName')) $('splashName').textContent = S.lang === 'en' ? I18N.appName[1] : I18N.appName[0];
+  }
+  function setBadge() {
+    var b = $('barBadge'), on = isOnline();
+    if (!b) return;
+    b.textContent = on ? T('online') : T('offline');
+    b.className = 'badge ' + (on ? 'badge-ok' : 'badge-warn');
+    b.classList.toggle('hidden', [3, 4, 6, 7].indexOf(cur) < 0);
+  }
+  function show(n) {
+    cur = n;
+    qsa('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen' + n); });
+    $('appbar').classList.toggle('hidden', n === 0);
+    $('backBtn').classList.toggle('hidden', [2, 5, 6, 7].indexOf(n) < 0);
+    $('bottomNav').classList.toggle('hidden', [4, 6, 7].indexOf(n) < 0);
+    qsa('#bottomNav [data-go]').forEach(function (b) {
+      b.classList.toggle('active', Number(b.dataset.go) === n);
+    });
+    refresh();
+    window.scrollTo(0, 0);
+  }
+  function barTitle() {
+    var el = document.getElementById('screen' + cur);
+    var key = el ? el.getAttribute('data-title') : '';
+    if (cur === 4) return T('booth') + ' ' + boothNo(S.booth);
+    return key ? T(key) : T('appName');
+  }
+  function refresh() {
+    $('barTitle').textContent = barTitle();
+    setBadge();
+    if (cur === 3) renderBooth();
+    else if (cur === 4) renderSearch();
+    else if (cur === 5) renderVoter();
+    else if (cur === 6) renderTurnout();
+    else if (cur === 7) renderSettings();
+  }
+
+  /* ---------- screen 3: booth & ward ---------- */
+  function renderBooth() {
+    if (!S.voters.length) setVoters(generateDemo());
+    var sel = $('boothSelect'), booths = boothList();
+    sel.innerHTML = booths.length
+      ? booths.map(function (b) { return '<option value="' + esc(b) + '"' + (b === S.booth ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('')
+      : '<option value="">—</option>';
+    var wards = wardList();
+    $('wardChips').innerHTML = ['all'].concat(wards).map(function (w) {
+      return '<button class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-ward="' + w + '">' +
+        (w === 'all' ? esc(T('allWards')) : esc(T('ward')) + ' ' + w) + '</button>';
+    }).join('');
+    $('syncState').textContent = T('synced');
+    $('syncState').className = 'badge badge-ok';
+    $('boothInfo').textContent = num(scoped().length) + ' / ' + num(S.voters.length) + ' ' + T('voterRecords');
+  }
+  function wardList() {
+    var seen = {}, out = [];
+    S.voters.forEach(function (v) {
+      if (v.status !== 'Deleted' && (!S.lock || !S.booth || v.booth === S.booth) && v.ward && !seen[v.ward]) {
+        seen[v.ward] = 1;
+        out.push(v.ward);
+      }
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  /* ---------- screen 4: smart search ---------- */
+  function ageGroup(a) { return a <= 30 ? 'young' : a <= 50 ? 'middle' : 'senior'; }
+  function renderSearch() {
+    var all = scoped(), voted = all.filter(function (v) { return v.status === 'Voted'; });
+    var d = { 'Table A': 0, 'Table B': 0, 'Table C': 0 };
+    voted.forEach(function (v) { if (d[v.desk] !== undefined) d[v.desk]++; });
+    $('stTotal').textContent = num(all.length);
+    $('stVoted').textContent = num(voted.length) + ' (' + pctS(voted.length, all.length) + ')';
+    $('stABC').textContent = d['Table A'] + '/' + d['Table B'] + '/' + d['Table C'];
+
+    var chips = [['all', T('all')], ['pending', 'Pending'], ['voted', 'Voted']]
+      .concat(wardList().map(function (w) { return ['w:' + w, T('ward') + ' ' + w]; }))
+      .concat([['a:young', '18–30'], ['a:middle', '31–50'], ['a:senior', '51+']]);
+
+    $('filterChips').innerHTML = chips.map(function (c) {
+      return '<button class="chip' + (ui.filter === c[0] ? ' active' : '') + '" data-filter="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+    }).join('');
+
+    var q = ui.query.trim().toLowerCase();
+    var list = all.filter(function (v) {
+      if (S.ward !== 'all' && String(v.ward) !== String(S.ward)) return false;
+      var f = ui.filter;
+      if (f === 'pending' && v.status !== 'Pending') return false;
+      if (f === 'voted' && v.status !== 'Voted') return false;
+      if (f.indexOf('w:') === 0 && String(v.ward) !== f.slice(2)) return false;
+      if (f.indexOf('a:') === 0 && ageGroup(v.age) !== f.slice(2)) return false;
+      if (q) {
+        var hay = (v.name + ' ' + v.guardian + ' ' + v.epic + ' ' + v.serial + ' ' + v.house).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+    list.sort(function (a, b) { return a.serial - b.serial; });
+    $('listCount').textContent = T('showing') + ' ' + Math.min(list.length, 60) + ' / ' + list.length;
+    $('voterList').innerHTML = list.length
+      ? list.slice(0, 60).map(voterCard).join('')
+      : '<p class="muted center">' + esc(T('noResult')) + '</p>';
+  }
+  function genderLabel(g) { return g === 'M' ? T('male') : g === 'F' ? T('female') : T('other'); }
+  function voterCard(v) {
+    var rel = v.relation === 'पति' ? T('husband') : T('father');
+    var right = v.status === 'Voted'
+      ? '<span class="badge badge-ok">' + esc(T('votedOn')) + ' • ' + esc(v.desk) + '</span>'
+      : '<button class="btn btn-primary" data-mark="' + esc(v.id) + '">' + esc(T('markVoted')) + '</button>';
+    return '<div class="voter" data-open="' + esc(v.id) + '"><div><div class="vname"><span class="sno">#' + esc(v.serial) + '</span>' + esc(v.name) + '</div>' +
+      '<div class="vmeta">' + esc(rel) + ': ' + esc(v.guardian) + '</div>' +
+      '<div class="vmeta">EPIC: ' + esc(v.epic) + ' • ' + esc(v.age) + '/' + esc(genderLabel(v.gender)) + '</div></div>' + right + '</div>';
+  }
+
+  /* ---------- screen 5: voter details & slip ---------- */
+  function slipText(v) {
+    var rel = v.relation === 'पति' ? T('husband') : T('father'), L = [];
+    if (S.slip.showCand) L.push(S.slip.cand + ' — ' + S.slip.post);
+    L.push(T('booth') + ': ' + v.booth);
+    L.push(T('part') + ' ' + v.part + ' • ' + T('serial') + ' ' + v.serial);
+    L.push(v.name);
+    L.push(rel + ': ' + v.guardian);
+    L.push(v.age + ' / ' + genderLabel(v.gender) + ' • ' + T('house') + ' ' + v.house);
+    L.push('EPIC: ' + v.epic);
+    if (S.slip.footer) L.push(S.slip.footer);
+    return L.join('\n');
+  }
+  function renderVoter() {
+    var v = byId(ui.voterId);
+    if (!v) { $('vdCard').innerHTML = '<p class="muted">—</p>'; $('slipCard').innerHTML = ''; return; }
+    var rel = v.relation === 'पति' ? T('husband') : T('father');
+    $('vdCard').innerHTML =
+      '<p class="vd-name">' + esc(v.name) + '</p>' +
+      '<div class="vmeta">' + esc(rel) + ': ' + esc(v.guardian) + ' • ' + esc(v.age) + ' / ' + esc(genderLabel(v.gender)) + '</div>' +
+      '<div class="vmeta">' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(T('part')) + ' ' + esc(v.part) +
+      ' • ' + esc(T('house')) + ' ' + esc(v.house) + ' • EPIC ' + esc(v.epic) + '</div>';
+    $('slipCard').innerHTML =
+      (S.slip.showCand ? '<h4>' + esc(S.slip.cand) + ' — ' + esc(S.slip.post) + '</h4>' : '') +
+      '<div>' + esc(T('booth')) + ': ' + esc(v.booth) + '</div>' +
+      '<div>' + esc(T('part')) + ' ' + esc(v.part) + ' • ' + esc(T('serial')) + ' ' + esc(v.serial) + '</div>' +
+      '<div class="sl-name">' + esc(v.name) + '</div>' +
+      '<div>' + esc(rel) + ': ' + esc(v.guardian) + '</div>' +
+      '<div>' + esc(v.age) + ' / ' + esc(genderLabel(v.gender)) + '</div>' +
+      '<div>EPIC: ' + esc(v.epic) + '</div>' +
+      (S.slip.footer ? '<div class="sl-foot">' + esc(S.slip.footer) + '</div>' : '');
+
+    var mk = $('vdMark'), un = $('vdUndo');
+    if (v.status === 'Voted') { mk.textContent = T('votedOn') + ' • ' + v.desk; mk.disabled = true; }
+    else { mk.textContent = T('markVoted'); mk.disabled = false; }
+
+    if (canUndo(v)) {
+      var left = Math.max(1, Math.ceil((UNDO_MS - (Date.now() - v.votedAt)) / 60000));
+      un.textContent = T('undo') + ' (' + left + ' ' + T('undoLeft') + ')';
+      un.classList.remove('hidden');
+    } else {
+      un.classList.add('hidden');
+    }
+  }
+  function shareCurrent(kind) {
+    var v = byId(ui.voterId); if (!v) return;
+    var txt = slipText(v), enc = encodeURIComponent(txt);
+    if (kind === 'wa') window.open('https://wa.me/?text=' + enc, '_blank');
+    else if (kind === 'sms') location.href = 'sms:?&body=' + enc;
+    else if (kind === 'email') location.href = 'mailto:?subject=' + encodeURIComponent(T('appName') + ' — ' + v.name) + '&body=' + enc;
+    else if (kind === 'sheet') {
+      if (navigator.share) navigator.share({ title: T('appName'), text: txt }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast(M('copied')); });
+      else openModal({ title: T('appName'), text: txt, readonly: true, ok: null });
+    } else if (kind === 'print') {
+      window.print();
+    } else if (kind === 'bt') {
+      if (!navigator.bluetooth) { toast(M('btNo')); return; }
+      navigator.bluetooth.requestDevice({ acceptAllDevices: true }).then(function (d) {
+        toast(M('btOk') + ' ' + (d.name || ''));
+      }).catch(function () {});
+    }
+  }
+
+  /* ---------- screen 6: live turnout ---------- */
+  function barRow(label, a, b, extra) {
+    return '<div class="hrow"><span>' + esc(label) + '</span><div class="bar"><i style="width:' + Math.min(100, pct(a, b)) + '%"></i></div><span>' + esc(extra) + '</span></div>';
+  }
+  function renderTurnout() {
+    var all = scoped(), voted = all.filter(function (v) { return v.status === 'Voted'; }), total = all.length, nv = voted.length;
+    $('tvVoted').textContent = num(nv);
+    $('tvTotal').textContent = num(total);
+    $('tvBar').style.width = Math.min(100, pct(nv, total)) + '%';
+    $('tvPct').textContent = pctS(nv, total) + ' ' + T('voted2');
+    $('tvRemain').textContent = num(Math.max(0, total - nv)) + ' ' + T('remaining');
+
+    var d = { 'Table A': 0, 'Table B': 0, 'Table C': 0 };
+    voted.forEach(function (v) { if (d[v.desk] !== undefined) d[v.desk]++; });
+    $('tvA').textContent = d['Table A'];
+    $('tvB').textContent = d['Table B'];
+    $('tvC').textContent = d['Table C'];
+
+    var db = $('dupBanner');
+    if (S.lastDup) {
+      db.textContent = 'ALREADY_VOTED: ' + S.lastDup.desk + ' ' + T('dupMsg') + ' — ' + S.lastDup.name;
+      db.classList.remove('hidden');
+    } else {
+      db.classList.add('hidden');
+    }
+    $('pendingSync').textContent = S.queue.length;
+
+    var g = { M: [0, 0], F: [0, 0], O: [0, 0] };
+    all.forEach(function (v) { g[v.gender][0]++; if (v.status === 'Voted') g[v.gender][1]++; });
+    $('genderChart').innerHTML = ['M', 'F', 'O'].filter(function (k) { return g[k][0] > 0 || k !== 'O'; }).map(function (k) {
+      return barRow(genderLabel(k), g[k][0], total, num(g[k][0]) + ' (' + Math.round(pct(g[k][0], total)) + '%)');
+    }).join('');
+    $('genderTurnout').innerHTML = ['M', 'F'].map(function (k) {
+      return '<div class="card center"><small>' + esc(genderLabel(k)) + ' ' + esc(T('turnoutWord')) + '</small><b>' + num(g[k][1]) + '</b><small>' + pctS(g[k][1], g[k][0]) + '</small></div>';
+    }).join('');
+
+    var a = { young: [0, 0], middle: [0, 0], senior: [0, 0] };
+    all.forEach(function (v) { var k = ageGroup(v.age); a[k][0]++; if (v.status === 'Voted') a[k][1]++; });
+    $('ageChart').innerHTML = ['young', 'middle', 'senior'].map(function (k) {
+      return barRow(T(k), a[k][1], a[k][0], pctS(a[k][1], a[k][0]));
+    }).join('');
+    $('ageCards').innerHTML = ['young', 'middle', 'senior'].map(function (k) {
+      return '<div class="card center"><small>' + esc(T(k)) + '</small><b>' + num(a[k][0]) + '</b><small>' + num(a[k][1]) + ' ' + esc(T('votesWord')) + ' · ' + pctS(a[k][1], a[k][0]) + '</small></div>';
+    }).join('');
+
+    var w = {};
+    all.forEach(function (v) { var k = v.ward || 0; w[k] = w[k] || [0, 0]; w[k][0]++; if (v.status === 'Voted') w[k][1]++; });
+    var keys = Object.keys(w).sort(function (x, y) { return x - y; });
+    $('wardTable').innerHTML =
+      '<tr><th>' + esc(T('wName')) + '</th><th>' + esc(T('wTotal')) + '</th><th>' + esc(T('wVotes')) + '</th><th>' + esc(T('wPct')) + '</th></tr>' +
+      keys.map(function (k) {
+        return '<tr><td>' + esc(T('ward')) + ' ' + (k === '0' ? '—' : k) + '</td><td>' + num(w[k][0]) + '</td><td>' + num(w[k][1]) + '</td><td>' + pctS(w[k][1], w[k][0]) + '</td></tr>';
+      }).join('') +
+      '<tr><th>' + esc(T('total')) + '</th><th>' + num(total) + '</th><th>' + num(nv) + '</th><th>' + pctS(nv, total) + '</th></tr>';
+
+    var scopeIds = {};
+    all.forEach(function (v) { scopeIds[v.id] = v; });
+    var rec = S.logs.filter(function (l) { return scopeIds[l.id]; }).sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); }).slice(0, 8);
+    $('recentList').innerHTML = rec.length
+      ? rec.map(function (l) {
+          var v = scopeIds[l.id];
+          return '<div class="recent"><div><b>' + esc(v.name) + '</b><div class="vmeta">' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(l.desk) + '</div></div><div>' + timeS(l.ts) +
+            (canUndo(v) ? '<br><button data-undo="' + esc(v.id) + '">Undo</button>' : '') + '</div></div>';
+        }).join('')
+      : '<p class="muted center">' + esc(T('noEntries')) + '</p>';
+  }
+
+  /* ---------- sync & sheet loader ---------- */
+  function syncNow() {
+    if (!isOnline()) { toast(M('offlineQ')); return; }
+    S.queue = [];
+    S.lastSync = Date.now();
+    save();
+    toast(M('synced'));
+    refresh();
+  }
+  function roomCode() {
+    var b = boothNo(S.booth);
+    if (!S.rooms[b]) { S.rooms[b] = String(1000 + Math.floor(Math.random() * 9000)); save(); }
+    return 'B' + b + '-' + S.rooms[b];
+  }
+  function exportTicks() {
+    var b = boothNo(S.booth);
+    var ticks = S.logs.map(function (l) {
+      var v = byId(l.id);
+      return v && boothNo(v.booth) === b ? [l.id, l.desk, l.ts] : null;
+    }).filter(Boolean);
+    return 'BOOTHMITRA:' + JSON.stringify({ b: b, t: ticks });
+  }
+  function importTicks(text) {
+    var m = String(text).match(/BOOTHMITRA:(\{[\s\S]*\})/), added = 0, dup = 0;
+    if (!m) { toast(M('loadErr')); return; }
+    var o;
+    try { o = JSON.parse(m[1]); } catch (e) { toast(M('loadErr')); return; }
+    if (S.lock && String(o.b) !== boothNo(S.booth)) { toast(M('isoBlock')); return; }
+    (o.t || []).forEach(function (t) {
+      var v = byId(t[0]); if (!v) return;
+      if (v.status === 'Voted') { dup++; return; }
+      v.status = 'Voted';
+      v.desk = t[1];
+      v.votedAt = t[2] || Date.now();
+      S.logs.push({ id: v.id, desk: v.desk, ts: v.votedAt, agent: '' });
+      added++;
+    });
+    save();
+    toast(M('imported') + ' +' + added + ' (' + dup + ' dup)');
+    refresh();
+  }
+  function loadFromSheetUrl(url) {
+    var clean = String(url || '').trim();
+    if (!clean) { toast(T('bad')); return; }
+    S.sheetUrl = clean;
+    save();
+    fetch(clean).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    }).then(function (csvText) {
+      var rows = votersFromCSV(csvText);
+      if (!rows.length) { toast(M('loadErr')); return; }
+      setVoters(rows);
+      toast(M('loaded') + ' ' + rows.length);
+      refresh();
+    }).catch(function () {
+      toast(M('loadErr'));
+    });
+  }
+
+  /* ---------- screen 7: settings ---------- */
+  function renderSettings() {
+    var s = S.slip;
+    $('setLarge').checked = !!S.large;
+    $('setCand').value = s.cand;
+    $('setPost').value = s.post;
+    $('setFooter').value = s.footer;
+    $('setShowCand').checked = !!s.showCand;
+    $('setHelpline').value = s.helpline;
+    $('callHelpline').href = s.helpline ? 'tel:' + s.helpline.replace(/[^\d+]/g, '') : '#';
+    $('setLock').checked = !!S.lock;
+    $('setOffline').checked = !!S.forceOffline;
+    $('setUndo').checked = !!S.undoOn;
+    $('sheetUrl').value = S.sheetUrl || '';
+    qsa('#setConn [data-conn]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.conn === S.conn);
+    });
+    var bn = boothNo(S.booth);
+    $('isoBanner').textContent = S.lock ? T('locked') + ' ' + bn + ' • ' + T('isolate').split('(')[0] : T('isolate');
+    $('roomCode').textContent = S.booth ? roomCode() : '—';
+    $('devices').textContent = S.desk + ' (✓)';
+    $('queueCount').textContent = S.queue.length + ' pending';
+    $('lastSync').textContent = S.lastSync ? timeS(S.lastSync) : '—';
+    $('dataInfo').textContent = num(S.voters.length) + ' ' + T('voterRecords');
+  }
+
+  /* ---------- events & boot ---------- */
+  function bindEvents() {
+    if ($('backBtn')) $('backBtn').addEventListener('click', function () {
+      if (cur === 5) show(4);
+      else if (cur === 2) show(1);
+      else show(4);
+    });
+
+    qsa('#bottomNav [data-go]').forEach(function (b) {
+      b.addEventListener('click', function () { show(Number(b.dataset.go)); });
+    });
+
+    qsa('.lang-btn, #setLang [data-lang]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.lang = b.dataset.lang;
+        save();
+        applyI18n();
+        refresh();
+      });
+    });
+
+    qsa('#modeRow [data-mode], #setMode [data-mode]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.theme.mode = b.dataset.mode;
+        save();
+        applyTheme();
+      });
+    });
+
+    qsa('#familyRow [data-family], #setFamily [data-family]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.theme.family = b.dataset.family;
+        save();
+        applyTheme();
+      });
+    });
+
+    if ($('loginForm')) $('loginForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var mob = ($('loginMobile').value || '').trim();
+      var em = ($('loginEmail').value || '').trim();
+      var okMob = /^\d{10}$/.test(mob);
+      var okEm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
+      if (!okMob && !okEm) { toast(M('loginErr')); return; }
+      S.session = { mode: 'agent', contact: okMob ? mob : em, at: Date.now() };
+      S.agent = okMob ? mob : em;
+      save();
+      show(3);
+    });
+
+    if ($('demoBtn')) $('demoBtn').addEventListener('click', function () {
+      if (!S.voters.length) setVoters(generateDemo());
+      S.session = { mode: 'demo', at: Date.now() };
+      save();
+      show(4);
+    });
+
+    if ($('goReg')) $('goReg').addEventListener('click', function (e) {
+      e.preventDefault();
+      show(2);
+    });
+
+    if ($('regForm')) $('regForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = ($('regName').value || '').trim();
+      var mob = ($('regMobile').value || '').trim();
+      var em = ($('regEmail').value || '').trim();
+      var ref = ($('regRef').value || '').trim();
+      var cand = ($('regCand').value || '').trim();
+      var post = ($('regPost').value || '').trim();
+      var booth = ($('regBooth').value || '').trim();
+      var ward = ($('regWard').value || '').trim();
+      var desk = ($('regDesk').value || 'Table A').trim();
+      if (!name || !/^\d{10}$/.test(mob) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || !ref || !cand || !post || !booth || !ward) {
+        toast(M('regErr'));
+        return;
+      }
+      S.requests.push({
+        id: 'REQ-' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        name: name, mobile: mob, email: em, ref: ref,
+        cand: cand, post: post, booth: booth, ward: ward, desk: desk,
+        status: 'Pending'
+      });
+      S.desk = desk;
+      S.agent = name;
+      save();
+      $('regStatus').textContent = 'Pending';
+      $('regStatus').className = 'badge badge-warn';
+      toast(M('regOk'));
+    });
+
+    if ($('boothSelect')) $('boothSelect').addEventListener('change', function () {
+      S.booth = this.value;
+      S.ward = 'all';
+      save();
+      renderBooth();
+    });
+
+    if ($('wardChips')) $('wardChips').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-ward]'); if (!btn) return;
+      S.ward = btn.dataset.ward;
+      save();
+      renderBooth();
+    });
+
+    if ($('openSearchBtn')) $('openSearchBtn').addEventListener('click', function () {
+      if (!S.booth) { toast(T('needBooth')); return; }
+      show(4);
+    });
+
+    if ($('searchInput')) $('searchInput').addEventListener('input', function () {
+      ui.query = this.value || '';
+      renderSearch();
+    });
+
+    if ($('filterChips')) $('filterChips').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-filter]'); if (!btn) return;
+      ui.filter = btn.dataset.filter;
+      renderSearch();
+    });
+
+    if ($('voterList')) $('voterList').addEventListener('click', function (e) {
+      var mk = e.target.closest('[data-mark]');
+      if (mk) {
+        e.stopPropagation();
+        mark(mk.dataset.mark);
+        return;
+      }
+      var card = e.target.closest('[data-open]');
+      if (card) {
+        ui.voterId = card.dataset.open;
+        show(5);
+      }
+    });
+
+    if ($('vdMark')) $('vdMark').addEventListener('click', function () {
+      if (ui.voterId) mark(ui.voterId);
+    });
+    if ($('vdUndo')) $('vdUndo').addEventListener('click', function () {
+      if (ui.voterId) undo(ui.voterId);
+    });
+
+    qsa('[data-share]').forEach(function (b) {
+      b.addEventListener('click', function () { shareCurrent(b.dataset.share); });
+    });
+
+    if ($('syncTurnoutBtn')) $('syncTurnoutBtn').addEventListener('click', syncNow);
+    if ($('syncNowBtn')) $('syncNowBtn').addEventListener('click', syncNow);
+
+    if ($('recentList')) $('recentList').addEventListener('click', function (e) {
+      var ub = e.target.closest('[data-undo]'); if (!ub) return;
+      undo(ub.dataset.undo);
+    });
+
+    if ($('setLarge')) $('setLarge').addEventListener('change', function () {
+      S.large = this.checked;
+      save();
+      applyTheme();
+    });
+    if ($('setCand')) $('setCand').addEventListener('input', function () { S.slip.cand = this.value; save(); });
+    if ($('setPost')) $('setPost').addEventListener('input', function () { S.slip.post = this.value; save(); });
+    if ($('setFooter')) $('setFooter').addEventListener('input', function () { S.slip.footer = this.value; save(); });
+    if ($('setShowCand')) $('setShowCand').addEventListener('change', function () { S.slip.showCand = this.checked; save(); });
+    if ($('setHelpline')) $('setHelpline').addEventListener('input', function () {
+      S.slip.helpline = this.value;
+      save();
+      $('callHelpline').href = S.slip.helpline ? 'tel:' + S.slip.helpline.replace(/[^\d+]/g, '') : '#';
+    });
+
+    qsa('#setConn [data-conn]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.conn = b.dataset.conn;
+        save();
+        renderSettings();
+      });
+    });
+
+    if ($('showRoomBtn')) $('showRoomBtn').addEventListener('click', function () {
+      var code = S.booth ? roomCode() : '—';
+      openModal({
+        title: T('roomCode'),
+        body: '<p>' + esc(M('connInfo')) + '</p><p><b>' + esc(code) + '</b></p>',
+        ok: null
+      });
+    });
+
+    if ($('connectRoomBtn')) $('connectRoomBtn').addEventListener('click', function () {
+      var code = S.booth ? roomCode() : '—';
+      S.lastSync = Date.now();
+      save();
+      renderSettings();
+      toast(M('connInfo') + ' ' + code);
+    });
+
+    if ($('setLock')) $('setLock').addEventListener('change', function () {
+      S.lock = this.checked;
+      save();
+      renderSettings();
+    });
+    if ($('setOffline')) $('setOffline').addEventListener('change', function () {
+      S.forceOffline = this.checked;
+      save();
+      setBadge();
+      renderSettings();
+    });
+    if ($('setUndo')) $('setUndo').addEventListener('change', function () {
+      S.undoOn = this.checked;
+      save();
+    });
+
+    if ($('exportWaBtn')) $('exportWaBtn').addEventListener('click', function () {
+      openModal({ title: T('exportWa'), text: exportTicks(), readonly: true, ok: null });
+    });
+    if ($('importWaBtn')) $('importWaBtn').addEventListener('click', function () {
+      openModal({
+        title: T('importWa'),
+        body: '<p>' + esc(T('importWa')) + '</p>',
+        text: '',
+        readonly: false,
+        ok: T('connect'),
+        onOk: function (val) { importTicks(val); }
+      });
+    });
+
+    if ($('loadSheetBtn')) $('loadSheetBtn').addEventListener('click', function () {
+      loadFromSheetUrl($('sheetUrl').value);
+    });
+
+    if ($('csvInput')) $('csvInput').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var rows = votersFromCSV(reader.result);
+        if (!rows.length) { toast(M('loadErr')); return; }
+        setVoters(rows);
+        toast(M('loaded') + ' ' + rows.length);
+        refresh();
+      };
+      reader.readAsText(file, 'UTF-8');
+      this.value = '';
+    });
+
+    if ($('loadDemoBtn')) $('loadDemoBtn').addEventListener('click', function () {
+      setVoters(generateDemo());
+      toast(M('loaded') + ' ' + S.voters.length);
+      refresh();
+    });
+
+    if ($('exportCsvBtn')) $('exportCsvBtn').addEventListener('click', exportVotersCSV);
+
+    if ($('logoutBtn')) $('logoutBtn').addEventListener('click', function () {
+      S.session = null;
+      save();
+      show(1);
+    });
+
+    if ($('resetBtn')) $('resetBtn').addEventListener('click', function () {
+      openModal({
+        title: T('reset'),
+        body: '<p>' + esc(M('confirmReset')) + '</p>',
+        ok: T('reset'),
+        onOk: function () {
+          localStorage.removeItem(KEY);
+          S = defaults();
+          save();
+          applyTheme();
+          applyI18n();
+          show(1);
+        }
+      });
+    });
+
+    if ($('modalClose')) $('modalClose').addEventListener('click', closeModal);
+    if ($('modalOk')) $('modalOk').addEventListener('click', function () {
+      var fn = modalOk;
+      var val = $('modalText').value;
+      closeModal();
+      if (fn) fn(val);
+    });
+
+    window.addEventListener('online', setBadge);
+    window.addEventListener('offline', setBadge);
+  }
+
+  /* ---------- init ---------- */
+  load();
+  applyTheme();
+  applyI18n();
+  bindEvents();
+
+  show(0);
+  setTimeout(function () {
+    if (S.session && S.session.mode === 'demo') show(4);
+    else if (S.session) show(3);
+    else show(1);
+  }, 900);
+})();
