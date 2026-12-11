@@ -195,7 +195,7 @@
       rooms: {},
       lastSync: null,
       lastDup: null,
-      sheetUrl: '',
+      sheetUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQHbgyL2RALVCgMay4l9fhm36XuRcL3HjA0LKttiDiiGF-XtJQKfTkiI_goyN64X2RFwCKZ0nTM3g92/pub?gid=1316841455&single=true&output=csv',
       undoOn: true,
       agent: '',
       slip: {
@@ -1208,7 +1208,11 @@
   applyI18n();
   bindEvents();
 
+  
   show(0);
+  if (!S.voters.length && S.sheetUrl && isOnline()) {
+    loadFromSheetUrl(S.sheetUrl);
+  }
   setTimeout(function () {
     if (S.session && S.session.mode === 'demo') show(4);
     else if (S.session) show(3);
