@@ -171,3 +171,11 @@ th{color:var(--muted);font-weight:600}
   #slipCard,#slipCard *{visibility:visible}
   #slipCard{position:fixed;left:0;top:0;width:100%;border:1px solid #000;margin:0}
 }
+/* Search bar + filter panel */
+.search-row{display:flex;gap:8px;align-items:center;margin:10px 0}
+.search-row input{margin:0;flex:1}
+.search-icon-btn{width:48px;height:48px;flex-shrink:0;border:1.5px solid var(--accent);border-radius:10px;background:var(--surface);color:var(--accent);font-size:1.15rem;cursor:pointer;display:grid;place-items:center}
+.search-icon-btn.has-filter{background:var(--accent);color:var(--on-accent)}
+.filter-panel{margin:8px 0 12px;padding:12px}
+.filter-panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:.9rem}
+.link-mini{background:none;border:0;color:var(--accent);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;padding:2px 4px}
