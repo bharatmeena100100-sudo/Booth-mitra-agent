@@ -69,7 +69,7 @@
     searchPh: ['नाम, EPIC या क्रम संख्या खोजें', 'Search name, EPIC or serial no.'],
     all: ['सभी', 'All'],
     pending: ['Pending', 'Pending'],
-    noResult: ['कोई वोटर नहीं मिला', 'No voters found'],
+    noResult: ['कोई वोटर रिकॉर्ड उपलब्ध नहीं है', 'No voter records available'],
     showing: ['दिख रहे', 'Showing'],
     markVoted: ['Mark Voted', 'Mark Voted'],
     votedOn: ['Voted', 'Voted'],
@@ -136,7 +136,7 @@
     sheetUrl: ['Google Sheet (Publish to web → CSV) लिंक', 'Google Sheet (Publish to web → CSV) link'],
     loadSheet: ['शीट से लोड करें', 'Load from sheet'],
     csvFile: ['CSV फ़ाइल इम्पोर्ट', 'Import CSV file'],
-    loadDemo: ['डेमो डेटा लोड करें', 'Load demo data'],
+    loadDemo: ['डेटा रीफ़्रेश करें', 'Refresh data'],
     exportCsv: ['CSV एक्सपोर्ट', 'Export CSV'],
     undoOn: ['5 मिनट में Undo की अनुमति', 'Allow Undo within 5 minutes'],
     logout: ['लॉग आउट', 'Log out'],
@@ -170,7 +170,7 @@
     loadErr: ['डेटा लोड नहीं हो सका', 'Could not load data'],
     imported: ['इम्पोर्ट पूरा:', 'Import done:'],
     isoBlock: ['दूसरे बूथ का डेटा आइसोलेशन के कारण रोका गया', 'Other-booth data blocked by isolation'],
-    connInfo: ['डेमो: असली क्लाउड/Bluetooth सिंक के लिए बैकएंड जोड़ना होगा। रूम कोड:', 'Demo: real cloud/Bluetooth sync needs a backend. Room code:'],
+    connInfo: ['असली क्लाउड/Bluetooth सिंक के लिए बैकएंड/शीट लिंक जोड़ें। रूम कोड:', 'Connect a sheet/backend for live sync. Room code:'],
     confirmReset: ['सारा लोकल डेटा मिट जाएगा। जारी रखें?', 'All local data will be erased. Continue?'],
     copied: ['कॉपी हुआ', 'Copied']
   };
@@ -199,8 +199,8 @@
       undoOn: true,
       agent: '',
       slip: {
-        cand: '[उम्मीदवार]',
-        post: '[चुनाव / पद]',
+        cand: '',
+        post: '',
         footer: 'कृपया अपना कीमती वोट अवश्य दें।',
         showCand: true,
         helpline: ''
@@ -230,7 +230,17 @@
     }
   }
 
-  var cur = 0, ui = { filter: 'all', query: '', voterId: null };
+  var cur = 0;
+  var ui = {
+    query: '',
+    voterId: null,
+    panelOpen: false,
+    status: 'all',
+    ward: 'all',
+    age: 'all',
+    gender: 'all'
+  };
+
   var T = function (k) {
     var p = I18N[k] || MSG[k];
     if (!p) return k;
@@ -323,34 +333,9 @@
       return { id: v.id, desk: v.desk || 'Table A', ts: v.votedAt || null, agent: S.agent || '' };
     });
   }
+  // Dummy candidate/voter names removed so no fake names appear automatically.
   function generateDemo() {
-    var fn = ['रामलाल', 'सुनीता', 'मोहन', 'गीता', 'भंवर', 'कमला', 'सुरेश', 'पूजा', 'राजू', 'अनीता', 'दिनेश', 'मीना', 'हरि', 'ललिता', 'महेश', 'सीमा'];
-    var ln = ['शर्मा', 'देवी', 'सिंह', 'कुमारी', 'मीणा', 'गुर्जर', 'यादव', 'जाट'];
-    var g = ['श्यामलाल', 'रामनिवास', 'भंवर सिंह', 'मोहन सिंह', 'कालू राम', 'नरसी लाल'];
-    var rows = [], now = Date.now(), booths = [['45 - सरकारी विद्यालय (डेमो)', 60], ['46 - राजकीय प्राथमिक विद्यालय (डेमो)', 20]];
-    booths.forEach(function (b) {
-      for (var i = 0; i < b[1]; i++) {
-        var female = i % 2 === 1, ward = (i % 4) + 1, voted = i % 3 === 0;
-        rows.push(makeVoter({
-          booth: b[0],
-          ward: ward,
-          part: 10 + ward,
-          serial: i + 1,
-          name: fn[(i * 5) % fn.length] + ' ' + ln[(i * 3) % ln.length],
-          guardian: g[i % g.length],
-          relation: female && i % 4 === 1 ? 'पति' : 'पिता',
-          epic: 'RJX' + (1234000 + i + (boothNo(b[0]) === '46' ? 500 : 0)),
-          ref: 'मूल नामावली',
-          age: 18 + ((i * 7) % 62),
-          gender: female ? 'स्त्री' : 'पुरुष',
-          house: 100 + ((i * 13) % 150),
-          status: voted ? 'Voted' : 'Pending',
-          desk: voted ? ['Table A', 'Table B', 'Table C'][i % 9 % 3] : '',
-          votedAt: voted ? now - (30 + i * 3) * 60000 : null
-        }));
-      }
-    });
-    return rows;
+    return [];
   }
   function setVoters(rows, keepLogs) {
     S.voters = rows;
@@ -562,7 +547,7 @@
   function barTitle() {
     var el = document.getElementById('screen' + cur);
     var key = el ? el.getAttribute('data-title') : '';
-    if (cur === 4) return T('booth') + ' ' + boothNo(S.booth);
+    if (cur === 4) return T('booth') + (boothNo(S.booth) !== '0' ? ' ' + boothNo(S.booth) : '');
     return key ? T(key) : T('appName');
   }
   function refresh() {
@@ -577,14 +562,13 @@
 
   /* ---------- screen 3: booth & ward ---------- */
   function renderBooth() {
-    if (!S.voters.length) setVoters(generateDemo());
     var sel = $('boothSelect'), booths = boothList();
     sel.innerHTML = booths.length
       ? booths.map(function (b) { return '<option value="' + esc(b) + '"' + (b === S.booth ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('')
       : '<option value="">—</option>';
     var wards = wardList();
     $('wardChips').innerHTML = ['all'].concat(wards).map(function (w) {
-      return '<button class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-ward="' + w + '">' +
+      return '<button type="button" class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-ward="' + w + '">' +
         (w === 'all' ? esc(T('allWards')) : esc(T('ward')) + ' ' + w) + '</button>';
     }).join('');
     $('syncState').textContent = T('synced');
@@ -602,9 +586,48 @@
     return out.sort(function (a, b) { return a - b; });
   }
 
-  /* ---------- screen 4: smart search ---------- */
+  /* ---------- screen 4: smart search with toggleable filter panel ---------- */
   function ageGroup(a) { return a <= 30 ? 'young' : a <= 50 ? 'middle' : 'senior'; }
+  function hasActiveFilters() {
+    return ui.status !== 'all' || ui.ward !== 'all' || ui.age !== 'all' || ui.gender !== 'all';
+  }
+  function renderFilterPanel() {
+    var panel = $('searchFilterPanel');
+    var btn = $('filterToggleBtn');
+    if (panel) panel.classList.toggle('hidden', !ui.panelOpen);
+    if (btn) btn.classList.toggle('has-filter', hasActiveFilters());
+
+    var statusOpts = [['all', T('all')], ['pending', 'Pending'], ['voted', 'Voted']];
+    if ($('statusChips')) {
+      $('statusChips').innerHTML = statusOpts.map(function (c) {
+        return '<button type="button" class="chip' + (ui.status === c[0] ? ' active' : '') + '" data-st="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+      }).join('');
+    }
+
+    var wardOpts = [['all', T('all')]].concat(wardList().map(function (w) { return [String(w), T('ward') + ' ' + w]; }));
+    if ($('wardFilterChips')) {
+      $('wardFilterChips').innerHTML = wardOpts.map(function (c) {
+        return '<button type="button" class="chip' + (String(ui.ward) === c[0] ? ' active' : '') + '" data-wf="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+      }).join('');
+    }
+
+    var ageOpts = [['all', T('all')], ['young', '18–30'], ['middle', '31–50'], ['senior', '51+']];
+    if ($('ageFilterChips')) {
+      $('ageFilterChips').innerHTML = ageOpts.map(function (c) {
+        return '<button type="button" class="chip' + (ui.age === c[0] ? ' active' : '') + '" data-af="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+      }).join('');
+    }
+
+    var genderOpts = [['all', T('all')], ['M', T('male')], ['F', T('female')], ['O', T('other')]];
+    if ($('genderFilterChips')) {
+      $('genderFilterChips').innerHTML = genderOpts.map(function (c) {
+        return '<button type="button" class="chip' + (ui.gender === c[0] ? ' active' : '') + '" data-gf="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+      }).join('');
+    }
+  }
+
   function renderSearch() {
+    renderFilterPanel();
     var all = scoped(), voted = all.filter(function (v) { return v.status === 'Voted'; });
     var d = { 'Table A': 0, 'Table B': 0, 'Table C': 0 };
     voted.forEach(function (v) { if (d[v.desk] !== undefined) d[v.desk]++; });
@@ -612,22 +635,14 @@
     $('stVoted').textContent = num(voted.length) + ' (' + pctS(voted.length, all.length) + ')';
     $('stABC').textContent = d['Table A'] + '/' + d['Table B'] + '/' + d['Table C'];
 
-    var chips = [['all', T('all')], ['pending', 'Pending'], ['voted', 'Voted']]
-      .concat(wardList().map(function (w) { return ['w:' + w, T('ward') + ' ' + w]; }))
-      .concat([['a:young', '18–30'], ['a:middle', '31–50'], ['a:senior', '51+']]);
-
-    $('filterChips').innerHTML = chips.map(function (c) {
-      return '<button class="chip' + (ui.filter === c[0] ? ' active' : '') + '" data-filter="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
-    }).join('');
-
     var q = ui.query.trim().toLowerCase();
     var list = all.filter(function (v) {
       if (S.ward !== 'all' && String(v.ward) !== String(S.ward)) return false;
-      var f = ui.filter;
-      if (f === 'pending' && v.status !== 'Pending') return false;
-      if (f === 'voted' && v.status !== 'Voted') return false;
-      if (f.indexOf('w:') === 0 && String(v.ward) !== f.slice(2)) return false;
-      if (f.indexOf('a:') === 0 && ageGroup(v.age) !== f.slice(2)) return false;
+      if (ui.ward !== 'all' && String(v.ward) !== String(ui.ward)) return false;
+      if (ui.status === 'pending' && v.status !== 'Pending') return false;
+      if (ui.status === 'voted' && v.status !== 'Voted') return false;
+      if (ui.age !== 'all' && ageGroup(v.age) !== ui.age) return false;
+      if (ui.gender !== 'all' && v.gender !== ui.gender) return false;
       if (q) {
         var hay = (v.name + ' ' + v.guardian + ' ' + v.epic + ' ' + v.serial + ' ' + v.house).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
@@ -645,7 +660,7 @@
     var rel = v.relation === 'पति' ? T('husband') : T('father');
     var right = v.status === 'Voted'
       ? '<span class="badge badge-ok">' + esc(T('votedOn')) + ' • ' + esc(v.desk) + '</span>'
-      : '<button class="btn btn-primary" data-mark="' + esc(v.id) + '">' + esc(T('markVoted')) + '</button>';
+      : '<button type="button" class="btn btn-primary" data-mark="' + esc(v.id) + '">' + esc(T('markVoted')) + '</button>';
     return '<div class="voter" data-open="' + esc(v.id) + '"><div><div class="vname"><span class="sno">#' + esc(v.serial) + '</span>' + esc(v.name) + '</div>' +
       '<div class="vmeta">' + esc(rel) + ': ' + esc(v.guardian) + '</div>' +
       '<div class="vmeta">EPIC: ' + esc(v.epic) + ' • ' + esc(v.age) + '/' + esc(genderLabel(v.gender)) + '</div></div>' + right + '</div>';
@@ -654,7 +669,9 @@
   /* ---------- screen 5: voter details & slip ---------- */
   function slipText(v) {
     var rel = v.relation === 'पति' ? T('husband') : T('father'), L = [];
-    if (S.slip.showCand) L.push(S.slip.cand + ' — ' + S.slip.post);
+    if (S.slip.showCand && (S.slip.cand || S.slip.post)) {
+      L.push([S.slip.cand, S.slip.post].filter(Boolean).join(' — '));
+    }
     L.push(T('booth') + ': ' + v.booth);
     L.push(T('part') + ' ' + v.part + ' • ' + T('serial') + ' ' + v.serial);
     L.push(v.name);
@@ -673,8 +690,11 @@
       '<div class="vmeta">' + esc(rel) + ': ' + esc(v.guardian) + ' • ' + esc(v.age) + ' / ' + esc(genderLabel(v.gender)) + '</div>' +
       '<div class="vmeta">' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(T('part')) + ' ' + esc(v.part) +
       ' • ' + esc(T('house')) + ' ' + esc(v.house) + ' • EPIC ' + esc(v.epic) + '</div>';
+    var candLine = (S.slip.showCand && (S.slip.cand || S.slip.post))
+      ? '<h4>' + esc([S.slip.cand, S.slip.post].filter(Boolean).join(' — ')) + '</h4>'
+      : '';
     $('slipCard').innerHTML =
-      (S.slip.showCand ? '<h4>' + esc(S.slip.cand) + ' — ' + esc(S.slip.post) + '</h4>' : '') +
+      candLine +
       '<div>' + esc(T('booth')) + ': ' + esc(v.booth) + '</div>' +
       '<div>' + esc(T('part')) + ' ' + esc(v.part) + ' • ' + esc(T('serial')) + ' ' + esc(v.serial) + '</div>' +
       '<div class="sl-name">' + esc(v.name) + '</div>' +
@@ -777,7 +797,7 @@
       ? rec.map(function (l) {
           var v = scopeIds[l.id];
           return '<div class="recent"><div><b>' + esc(v.name) + '</b><div class="vmeta">' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(l.desk) + '</div></div><div>' + timeS(l.ts) +
-            (canUndo(v) ? '<br><button data-undo="' + esc(v.id) + '">Undo</button>' : '') + '</div></div>';
+            (canUndo(v) ? '<br><button type="button" data-undo="' + esc(v.id) + '">Undo</button>' : '') + '</div></div>';
         }).join('')
       : '<p class="muted center">' + esc(T('noEntries')) + '</p>';
   }
@@ -919,7 +939,6 @@
     });
 
     if ($('demoBtn')) $('demoBtn').addEventListener('click', function () {
-      if (!S.voters.length) setVoters(generateDemo());
       S.session = { mode: 'demo', at: Date.now() };
       save();
       show(4);
@@ -975,7 +994,6 @@
     });
 
     if ($('openSearchBtn')) $('openSearchBtn').addEventListener('click', function () {
-      if (!S.booth) { toast(T('needBooth')); return; }
       show(4);
     });
 
@@ -984,9 +1002,40 @@
       renderSearch();
     });
 
-    if ($('filterChips')) $('filterChips').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-filter]'); if (!btn) return;
-      ui.filter = btn.dataset.filter;
+    if ($('filterToggleBtn')) $('filterToggleBtn').addEventListener('click', function () {
+      ui.panelOpen = !ui.panelOpen;
+      renderFilterPanel();
+    });
+
+    if ($('clearFiltersBtn')) $('clearFiltersBtn').addEventListener('click', function () {
+      ui.status = 'all';
+      ui.ward = 'all';
+      ui.age = 'all';
+      ui.gender = 'all';
+      renderSearch();
+    });
+
+    if ($('statusChips')) $('statusChips').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-st]'); if (!btn) return;
+      ui.status = btn.dataset.st;
+      renderSearch();
+    });
+
+    if ($('wardFilterChips')) $('wardFilterChips').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-wf]'); if (!btn) return;
+      ui.ward = btn.dataset.wf;
+      renderSearch();
+    });
+
+    if ($('ageFilterChips')) $('ageFilterChips').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-af]'); if (!btn) return;
+      ui.age = btn.dataset.af;
+      renderSearch();
+    });
+
+    if ($('genderFilterChips')) $('genderFilterChips').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-gf]'); if (!btn) return;
+      ui.gender = btn.dataset.gf;
       renderSearch();
     });
 
@@ -1113,9 +1162,8 @@
     });
 
     if ($('loadDemoBtn')) $('loadDemoBtn').addEventListener('click', function () {
-      setVoters(generateDemo());
-      toast(M('loaded') + ' ' + S.voters.length);
-      refresh();
+      if (S.sheetUrl) loadFromSheetUrl(S.sheetUrl);
+      else refresh();
     });
 
     if ($('exportCsvBtn')) $('exportCsvBtn').addEventListener('click', exportVotersCSV);
