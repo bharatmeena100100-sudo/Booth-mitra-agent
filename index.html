@@ -114,15 +114,34 @@
       <button id="openSearchBtn" type="button" class="btn btn-primary" data-i18n="openSearch">स्मार्ट सर्च खोलें</button>
     </section>
 
-    <!-- Screen 4: Smart Search -->
+   <!-- Screen 4: Smart Search -->
     <section class="screen" id="screen4" data-title="boothTitle">
       <div class="card stats3">
         <div><small data-i18n="totalVoters">कुल वोटर</small><b id="stTotal">0</b></div>
         <div><small data-i18n="voted">वोट पड़े</small><b id="stVoted" class="accent">0 (0%)</b></div>
         <div><small>A/B/C</small><b id="stABC">0/0/0</b></div>
       </div>
-      <input id="searchInput" type="search" data-i18n-ph="searchPh" placeholder="नाम, EPIC या क्रम संख्या खोजें" autocomplete="off">
-      <div id="filterChips" class="chips scroll"></div>
+
+      <div class="search-row">
+        <input id="searchInput" type="search" data-i18n-ph="searchPh" placeholder="नाम, EPIC या क्रम संख्या खोजें" autocomplete="off">
+        <button id="filterToggleBtn" type="button" class="search-icon-btn" aria-label="Search Filters" title="फ़िल्टर विकल्प">⚙️</button>
+      </div>
+
+      <div id="searchFilterPanel" class="card filter-panel hidden">
+        <div class="filter-panel-head">
+          <b>किस आधार पर छांटना / खोजना है?</b>
+          <button id="clearFiltersBtn" type="button" class="link-mini">साफ़ करें</button>
+        </div>
+        <label>स्थिति (Status)</label>
+        <div id="statusChips" class="chips"></div>
+        <label>वार्ड (Ward)</label>
+        <div id="wardFilterChips" class="chips"></div>
+        <label>आयु वर्ग (Age Group)</label>
+        <div id="ageFilterChips" class="chips"></div>
+        <label>लिंग (Gender)</label>
+        <div id="genderFilterChips" class="chips"></div>
+      </div>
+
       <p id="listCount" class="muted"></p>
       <div id="voterList"></div>
     </section>
