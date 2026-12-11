@@ -333,7 +333,6 @@
       return { id: v.id, desk: v.desk || 'Table A', ts: v.votedAt || null, agent: S.agent || '' };
     });
   }
-  // Dummy candidate/voter names removed so no fake names appear automatically.
   function generateDemo() {
     return [];
   }
@@ -586,7 +585,7 @@
     return out.sort(function (a, b) { return a - b; });
   }
 
-  /* ---------- screen 4: smart search with toggleable filter panel ---------- */
+  /* ---------- screen 4: inline search + 3-line filter dropdown ---------- */
   function ageGroup(a) { return a <= 30 ? 'young' : a <= 50 ? 'middle' : 'senior'; }
   function hasActiveFilters() {
     return ui.status !== 'all' || ui.ward !== 'all' || ui.age !== 'all' || ui.gender !== 'all';
@@ -595,7 +594,10 @@
     var panel = $('searchFilterPanel');
     var btn = $('filterToggleBtn');
     if (panel) panel.classList.toggle('hidden', !ui.panelOpen);
-    if (btn) btn.classList.toggle('has-filter', hasActiveFilters());
+    if (btn) {
+      btn.classList.toggle('has-filter', hasActiveFilters());
+      btn.setAttribute('aria-expanded', ui.panelOpen ? 'true' : 'false');
+    }
 
     var statusOpts = [['all', T('all')], ['pending', 'Pending'], ['voted', 'Voted']];
     if ($('statusChips')) {
@@ -637,10 +639,9 @@
 
     var q = ui.query.trim().toLowerCase();
     var list = all.filter(function (v) {
-      if (S.ward !== 'all' && String(v.ward) !== String(S.ward)) return false;
-      if (ui.ward !== 'all' && String(v.ward) !== String(ui.ward)) return false;
       if (ui.status === 'pending' && v.status !== 'Pending') return false;
       if (ui.status === 'voted' && v.status !== 'Voted') return false;
+      if (ui.ward !== 'all' && String(v.ward) !== String(ui.ward)) return false;
       if (ui.age !== 'all' && ageGroup(v.age) !== ui.age) return false;
       if (ui.gender !== 'all' && v.gender !== ui.gender) return false;
       if (q) {
@@ -869,7 +870,7 @@
     $('setCand').value = s.cand;
     $('setPost').value = s.post;
     $('setFooter').value = s.footer;
-    $('setShowCand').checked = !!s.showCand;
+    $('setShowCand').checked = !!S.showCand;
     $('setHelpline').value = s.helpline;
     $('callHelpline').href = s.helpline ? 'tel:' + s.helpline.replace(/[^\d+]/g, '') : '#';
     $('setLock').checked = !!S.lock;
@@ -1002,7 +1003,8 @@
       renderSearch();
     });
 
-    if ($('filterToggleBtn')) $('filterToggleBtn').addEventListener('click', function () {
+    if ($('filterToggleBtn')) $('filterToggleBtn').addEventListener('click', function (e) {
+      e.stopPropagation();
       ui.panelOpen = !ui.panelOpen;
       renderFilterPanel();
     });
