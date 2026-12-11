@@ -117,29 +117,30 @@
    <!-- Screen 4: Smart Search -->
     <section class="screen" id="screen4" data-title="boothTitle">
       <div class="card stats3">
-        <div><small data-i18n="totalVoters">कुल वोटर</small><b id="stTotal">0</b></div>
-        <div><small data-i18n="voted">वोट पड़े</small><b id="stVoted" class="accent">0 (0%)</b></div>
-        <div><small>A/B/C</small><b id="stABC">0/0/0</b></div>
-      </div>
-
-      <div class="search-row">
-        <input id="searchInput" type="search" data-i18n-ph="searchPh" placeholder="नाम, EPIC या क्रम संख्या खोजें" autocomplete="off">
-        <button id="filterToggleBtn" type="button" class="search-icon-btn" aria-label="Search Filters" title="फ़िल्टर विकल्प">⚙️</button>
-      </div>
-
-      <div id="searchFilterPanel" class="card filter-panel hidden">
-        <div class="filter-panel-head">
-          <b>किस आधार पर छांटना / खोजना है?</b>
-          <button id="clearFiltersBtn" type="button" class="link-mini">साफ़ करें</button>
+       <div class="search-box-wrap" id="searchBoxWrap">
+        <div class="search-bar-inline">
+          <input id="searchInput" type="search" data-i18n-ph="searchPh" placeholder="नाम, EPIC या क्रम संख्या खोजें" autocomplete="off">
+          <button id="filterToggleBtn" type="button" class="menu-filter-btn" aria-label="Filter Menu" aria-expanded="false" title="फ़िल्टर मेनू">☰</button>
         </div>
-        <label>स्थिति (Status)</label>
-        <div id="statusChips" class="chips"></div>
-        <label>वार्ड (Ward)</label>
-        <div id="wardFilterChips" class="chips"></div>
-        <label>आयु वर्ग (Age Group)</label>
-        <div id="ageFilterChips" class="chips"></div>
-        <label>लिंग (Gender)</label>
-        <div id="genderFilterChips" class="chips"></div>
+
+        <div id="searchFilterPanel" class="dropdown-panel hidden">
+          <div class="dropdown-head">
+            <b>फ़िल्टर विकल्प</b>
+            <button id="clearFiltersBtn" type="button" class="link-mini">सब रीसेट (All)</button>
+          </div>
+
+          <label>वोट स्थिति (Status — सिर्फ़ यही फ़िल्टर)</label>
+          <div id="statusChips" class="chips"></div>
+
+          <label>वार्ड (Ward)</label>
+          <div id="wardFilterChips" class="chips"></div>
+
+          <label>आयु वर्ग (Age)</label>
+          <div id="ageFilterChips" class="chips"></div>
+
+          <label>लिंग (Gender)</label>
+          <div id="genderFilterChips" class="chips"></div>
+        </div>
       </div>
 
       <p id="listCount" class="muted"></p>
