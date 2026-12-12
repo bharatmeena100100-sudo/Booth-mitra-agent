@@ -33,12 +33,32 @@
     email: ['ईमेल आईडी', 'Email ID'],
     login: ['लॉगिन करें', 'Login'],
     demo: ['डेमो मोड (बिना लॉगिन)', 'Demo Mode (no login)'],
-    chooseTheme: ['थीम चुनें', 'Choose Theme'],
-    colorFamily: ['रंग शैली', 'Colour style'],
+    chooseTheme: ['थीम व रंग शैली', 'Theme & Colour Style'],
+    themeModeLabel: ['थीम मोड', 'Theme Mode'],
+    colorFamily: ['रंग शैली', 'Colour Style'],
     dark: ['डार्क', 'Dark'],
     light: ['लाइट', 'Light'],
     auto: ['सिस्टम', 'Auto'],
+    done: ['हो गया', 'Done'],
+    openThemeBtn: ['🎨 थीम व रंग शैली बदलें', '🎨 Change Theme & Colours'],
     newAgent: ['नया एजेंट रजिस्ट्रेशन? फॉर्म भरें', 'New agent? Register (New Request)'],
+    adminLoginBtn: ['🔐 एडमिन पैनल (Admin Section)', '🔐 Admin Panel'],
+    adminTitle: ['एडमिन पैनल', 'Admin Panel'],
+    adminReqCount: ['एजेंट रिक्वेस्ट', 'Agent Requests'],
+    adminSheetTitle: ['1. मास्टर डेटा व Google Sheet सिंक', '1. Master Data & Google Sheet Sync'],
+    adminReloadBtn: ['ताज़ा डेटा लोड करें', 'Load Fresh Data'],
+    adminReqTitle: ['2. एजेंट अप्रूवल रिक्वेस्ट', '2. Agent Approval Requests'],
+    adminNoReq: ['अभी कोई एजेंट रिक्वेस्ट नहीं है', 'No agent requests yet'],
+    approve: ['स्वीकृत करें', 'Approve'],
+    reject: ['अस्वीकार', 'Reject'],
+    approved: ['Approved', 'Approved'],
+    rejected: ['Rejected', 'Rejected'],
+    adminSlipTitle: ['3. उम्मीदवार व पर्ची नियंत्रण', '3. Candidate & Slip Controls'],
+    adminSaveSlip: ['पर्ची सेटिंग सेव करें', 'Save Slip Settings'],
+    adminSecTitle: ['4. एडमिन PIN व सिस्टम नियंत्रण', '4. Admin PIN & System Controls'],
+    adminNewPinLabel: ['नया 4-अंकों का एडमिन PIN', 'New 4-digit Admin PIN'],
+    adminSavePin: ['PIN बदलें', 'Update PIN'],
+    adminPinPrompt: ['4-अंकों का एडमिन PIN दर्ज करें (डिफ़ॉल्ट: 1234)', 'Enter 4-digit Admin PIN (default: 1234)'],
     newAgentTitle: ['नया एजेंट', 'New Agent'],
     allRequired: ['सभी फील्ड अनिवार्य हैं', 'All fields are required'],
     fullName: ['पूरा नाम', 'Full name'],
@@ -67,6 +87,11 @@
     totalVoters: ['कुल वोटर', 'Total voters'],
     voted: ['वोट पड़े', 'Voted'],
     searchPh: ['नाम, EPIC या क्रम संख्या खोजें', 'Search name, EPIC or serial no.'],
+    filterTitle: ['किस आधार पर छांटना / खोजना है?', 'Filter voters by'],
+    clearFilters: ['साफ़ करें', 'Clear'],
+    statusLabel: ['स्थिति', 'Status'],
+    ageLabel: ['आयु वर्ग', 'Age group'],
+    genderLabel: ['लिंग', 'Gender'],
     all: ['सभी', 'All'],
     pending: ['Pending', 'Pending'],
     noResult: ['कोई वोटर रिकॉर्ड उपलब्ध नहीं है', 'No voter records available'],
@@ -87,6 +112,17 @@
     undoLeft: ['मिनट बचे', 'min left'],
     turnoutTitle: ['लाइव टर्नआउट', 'Live Turnout'],
     syncNow: ['Sync Now', 'Sync Now'],
+    tabSummary: ['सारांश', 'Summary'],
+    tabGender: ['लिंग', 'Gender'],
+    tabAge: ['आयु वर्ग', 'Age'],
+    tabWard: ['वार्ड-वार', 'Ward-wise'],
+    tabAnalytics: ['विश्लेषण', 'Analytics'],
+    extraAnalytics: ['अतिरिक्त विश्लेषण', 'Additional Analytics'],
+    timeTrend: ['वोटिंग का समय', 'Voting Time Trend'],
+    peakTimeText: ['पीक समय: 9–11 बजे', 'Peak hours: 9–11 AM'],
+    prevCompare: ['पिछले चुनाव से तुलना', 'Comparison with Last Election'],
+    prevLabel: ['पिछला चुनाव', 'Previous Election'],
+    currLabel: ['वर्तमान मतदान', 'Current Turnout'],
     totalCast: ['कुल वोट पड़े', 'Total votes cast'],
     voted2: ['मतदान', 'voted'],
     remaining: ['बाकी', 'remaining'],
@@ -110,11 +146,11 @@
     dupMsg: ['पर पहले से टिक', 'already marked on'],
     noEntries: ['अभी कोई एंट्री नहीं', 'No entries yet'],
     settingsTitle: ['सेटिंग', 'Settings'],
-    s1: ['1. भाषा व थीम', '1. Language & Theme'],
+    s1: ['1. भाषा व डिस्प्ले', '1. Language & Display'],
     s2: ['2. वोटर पर्ची', '2. Voter Slip'],
     s3: ['3. ऑफलाइन सिंक व डेटा', '3. Offline Sync & Data'],
     s4: ['4. वोटर डेटा सोर्स', '4. Voter Data Source'],
-    s5: ['5. सुरक्षा व रीसेट', '5. Security & Reset'],
+    s5: ['5. सुरक्षा व एडमिन', '5. Security & Admin'],
     s6: ['6. ऐप के बारे में', '6. About'],
     language: ['भाषा', 'Language'],
     largeFont: ['बड़े अक्षर (वरिष्ठ एजेंट)', 'Large text (senior agents)'],
@@ -172,16 +208,21 @@
     isoBlock: ['दूसरे बूथ का डेटा आइसोलेशन के कारण रोका गया', 'Other-booth data blocked by isolation'],
     connInfo: ['असली क्लाउड/Bluetooth सिंक के लिए बैकएंड/शीट लिंक जोड़ें। रूम कोड:', 'Connect a sheet/backend for live sync. Room code:'],
     confirmReset: ['सारा लोकल डेटा मिट जाएगा। जारी रखें?', 'All local data will be erased. Continue?'],
-    copied: ['कॉपी हुआ', 'Copied']
+    copied: ['कॉपी हुआ', 'Copied'],
+    adminBadPin: ['गलत एडमिन PIN', 'Incorrect Admin PIN'],
+    adminPinSaved: ['नया एडमिन PIN सेव हो गया', 'New Admin PIN saved'],
+    adminPinFormat: ['4 अंकों का सही PIN डालें', 'Enter a valid 4-digit PIN'],
+    saved: ['सेटिंग सेव हो गई', 'Settings saved']
   };
 
   /* ---------- state ---------- */
   function defaults() {
     return {
       theme: { family: 'sky', mode: 'light' },
-      lang: 'both',
+      lang: 'hi',
       large: false,
       session: null,
+      adminPin: '1234',
       voters: [],
       logs: [],
       queue: [],
@@ -220,6 +261,8 @@
         S = Object.assign(d, o);
         S.theme = Object.assign(d.theme, o.theme || {});
         S.slip = Object.assign(d.slip, o.slip || {});
+        if (S.lang !== 'hi' && S.lang !== 'en') S.lang = 'hi';
+        if (!/^\d{4}$/.test(String(S.adminPin || ''))) S.adminPin = '1234';
         ['voters', 'logs', 'queue', 'requests'].forEach(function (k) {
           if (!Array.isArray(S[k])) S[k] = [];
         });
@@ -231,6 +274,7 @@
   }
 
   var cur = 0;
+  var turnoutTab = 'summary';
   var ui = {
     query: '',
     voterId: null,
@@ -244,11 +288,12 @@
   var T = function (k) {
     var p = I18N[k] || MSG[k];
     if (!p) return k;
-    return S.lang === 'hi' ? p[0] : S.lang === 'en' ? p[1] : (p[0] === p[1] ? p[0] : p[0] + ' / ' + p[1]);
+    return S.lang === 'en' ? p[1] : p[0];
   };
   var M = function (k) {
     var p = MSG[k];
-    return S.lang === 'hi' ? p[0] : S.lang === 'en' ? p[1] : (p[0] + ' / ' + p[1]);
+    if (!p) return k;
+    return S.lang === 'en' ? p[1] : p[0];
   };
 
   /* ---------- data model ---------- */
@@ -333,10 +378,6 @@
       return { id: v.id, desk: v.desk || 'Table A', ts: v.votedAt || null, agent: S.agent || '' };
     });
   }
-  // Dummy candidate/voter names removed so no fake names appear automatically.
-  function generateDemo() {
-    return [];
-  }
   function setVoters(rows, keepLogs) {
     S.voters = rows;
     S.queue = [];
@@ -367,7 +408,7 @@
 
   /* ---------- CSV parser & exporter ---------- */
   function parseCSV(text) {
-    var rows = [], row = [], field = '', inQuotes = false, i = 0, s = String(text || '').replace(/^\uFEFF/, '');
+    var rows = [], row = [], field = '', inQuotes = false, i = 0, s = String(text || '').replace(/^﻿/, '');
     while (i < s.length) {
       var ch = s[i], next = s[i + 1];
       if (inQuotes) {
@@ -377,8 +418,12 @@
       }
       if (ch === '"') { inQuotes = true; i++; continue; }
       if (ch === ',') { row.push(field); field = ''; i++; continue; }
-      if (ch === '\r' && next === '\n') { row.push(field); rows.push(row); row = []; field = ''; i += 2; continue; }
-      if (ch === '\n' || ch === '\r') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+      if (ch === '
+' && next === '
+') { row.push(field); rows.push(row); row = []; field = ''; i += 2; continue; }
+      if (ch === '
+' || ch === '
+') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
       field += ch; i++;
     }
     if (field.length || row.length) { row.push(field); rows.push(row); }
@@ -410,14 +455,17 @@
   function exportVotersCSV() {
     var escCell = function (val) {
       var str = String(val == null ? '' : val);
-      if (/[",\n\r]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
+      if (/[",
+
+]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
       return str;
     };
     var lines = [CSV_HEAD.map(escCell).join(',')];
     S.voters.forEach(function (v) {
       lines.push(CSV_KEYS.map(function (k) { return escCell(v[k]); }).join(','));
     });
-    var blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var blob = new Blob(['﻿' + lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
@@ -449,7 +497,7 @@
     v.status = 'Voted';
     v.desk = S.desk;
     v.votedAt = Date.now();
-    S.logs.push({ id: v.id, desk: S.desk, ts: v.votedAt, agent: S.agent || '' });
+    S.logs.push({ id: v.id, desk: v.desk, ts: v.votedAt, agent: S.agent || '' });
     pushTick('mark', v);
     save();
     toast(M('marked'));
@@ -498,6 +546,13 @@
     modalOk = null;
   }
 
+  function openThemeModal() {
+    if ($('themeModal')) $('themeModal').classList.remove('hidden');
+  }
+  function closeThemeModal() {
+    if ($('themeModal')) $('themeModal').classList.add('hidden');
+  }
+
   function resolvedMode() {
     var m = S.theme.mode;
     if (m === 'auto') return (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
@@ -507,10 +562,10 @@
     var name = S.theme.family + '-' + resolvedMode();
     document.documentElement.setAttribute('data-theme', name);
     document.documentElement.classList.toggle('large', !!S.large);
-    qsa('#modeRow [data-mode], #setMode [data-mode]').forEach(function (b) {
+    qsa('#modeRow [data-mode]').forEach(function (b) {
       b.classList.toggle('active', b.dataset.mode === S.theme.mode);
     });
-    qsa('#familyRow [data-family], #setFamily [data-family]').forEach(function (b) {
+    qsa('#familyRow [data-family]').forEach(function (b) {
       b.classList.toggle('active', b.dataset.family === S.theme.family);
     });
     var mt = document.querySelector('meta[name="theme-color"]');
@@ -520,23 +575,27 @@
     document.documentElement.lang = S.lang === 'en' ? 'en' : 'hi';
     qsa('[data-i18n]').forEach(function (el) { el.textContent = T(el.getAttribute('data-i18n')); });
     qsa('[data-i18n-ph]').forEach(function (el) { el.placeholder = T(el.getAttribute('data-i18n-ph')); });
-    qsa('.lang-btn,#setLang [data-lang]').forEach(function (b) {
+    qsa('.lang-btn, #setLang [data-lang]').forEach(function (b) {
       b.classList.toggle('active', b.dataset.lang === S.lang);
     });
-    if ($('splashName')) $('splashName').textContent = S.lang === 'en' ? I18N.appName[1] : I18N.appName[0];
+    if ($('splashName')) $('splashName').textContent = T('appName');
   }
   function setBadge() {
     var b = $('barBadge'), on = isOnline();
     if (!b) return;
     b.textContent = on ? T('online') : T('offline');
     b.className = 'badge ' + (on ? 'badge-ok' : 'badge-warn');
-    b.classList.toggle('hidden', [3, 4, 6, 7].indexOf(cur) < 0);
+    b.classList.toggle('hidden', [3, 4, 6, 7, 8].indexOf(cur) < 0);
+  }
+  function collapseAllAccordions() {
+    qsa('#screen7 details.acc').forEach(function (d) { d.open = false; });
   }
   function show(n) {
     cur = n;
+    if (n === 7) collapseAllAccordions();
     qsa('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen' + n); });
     $('appbar').classList.toggle('hidden', n === 0);
-    $('backBtn').classList.toggle('hidden', [2, 5, 6, 7].indexOf(n) < 0);
+    $('backBtn').classList.toggle('hidden', [2, 5, 6, 7, 8].indexOf(n) < 0);
     $('bottomNav').classList.toggle('hidden', [4, 6, 7].indexOf(n) < 0);
     qsa('#bottomNav [data-go]').forEach(function (b) {
       b.classList.toggle('active', Number(b.dataset.go) === n);
@@ -558,6 +617,7 @@
     else if (cur === 5) renderVoter();
     else if (cur === 6) renderTurnout();
     else if (cur === 7) renderSettings();
+    else if (cur === 8) renderAdmin();
   }
 
   /* ---------- screen 3: booth & ward ---------- */
@@ -586,7 +646,7 @@
     return out.sort(function (a, b) { return a - b; });
   }
 
-  /* ---------- screen 4: smart search with toggleable filter panel ---------- */
+  /* ---------- screen 4: smart search with side/dropdown filter panel ---------- */
   function ageGroup(a) { return a <= 30 ? 'young' : a <= 50 ? 'middle' : 'senior'; }
   function hasActiveFilters() {
     return ui.status !== 'all' || ui.ward !== 'all' || ui.age !== 'all' || ui.gender !== 'all';
@@ -679,7 +739,8 @@
     L.push(v.age + ' / ' + genderLabel(v.gender) + ' • ' + T('house') + ' ' + v.house);
     L.push('EPIC: ' + v.epic);
     if (S.slip.footer) L.push(S.slip.footer);
-    return L.join('\n');
+    return L.join('
+');
   }
   function renderVoter() {
     var v = byId(ui.voterId);
@@ -739,13 +800,34 @@
   function barRow(label, a, b, extra) {
     return '<div class="hrow"><span>' + esc(label) + '</span><div class="bar"><i style="width:' + Math.min(100, pct(a, b)) + '%"></i></div><span>' + esc(extra) + '</span></div>';
   }
+  function applyTurnoutTab() {
+    qsa('#turnoutSubTabs [data-ttab]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.ttab === turnoutTab);
+    });
+    var map = {
+      summary: 'ttabSummary',
+      gender: 'ttabGender',
+      age: 'ttabAge',
+      ward: 'ttabWard',
+      analytics: 'ttabAnalytics'
+    };
+    Object.keys(map).forEach(function (k) {
+      var el = $(map[k]);
+      if (el) el.classList.toggle('hidden', k !== turnoutTab);
+    });
+  }
   function renderTurnout() {
+    applyTurnoutTab();
     var all = scoped(), voted = all.filter(function (v) { return v.status === 'Voted'; }), total = all.length, nv = voted.length;
+    var rem = Math.max(0, total - nv);
     $('tvVoted').textContent = num(nv);
     $('tvTotal').textContent = num(total);
     $('tvBar').style.width = Math.min(100, pct(nv, total)) + '%';
     $('tvPct').textContent = pctS(nv, total) + ' ' + T('voted2');
-    $('tvRemain').textContent = num(Math.max(0, total - nv)) + ' ' + T('remaining');
+    $('tvRemain').textContent = num(rem) + ' ' + T('remaining');
+    $('tvCardTotal').textContent = num(total);
+    $('tvCardVoted').textContent = num(nv);
+    $('tvCardRemain').textContent = num(rem);
 
     var d = { 'Table A': 0, 'Table B': 0, 'Table C': 0 };
     voted.forEach(function (v) { if (d[v.desk] !== undefined) d[v.desk]++; });
@@ -800,6 +882,25 @@
             (canUndo(v) ? '<br><button type="button" data-undo="' + esc(v.id) + '">Undo</button>' : '') + '</div></div>';
         }).join('')
       : '<p class="muted center">' + esc(T('noEntries')) + '</p>';
+
+    var slots = [['07–09', 0], ['09–11', 0], ['11–13', 0], ['13–15', 0], ['15–18', 0]];
+    S.logs.forEach(function (l) {
+      if (!scopeIds[l.id] || !l.ts) return;
+      var hr = new Date(l.ts).getHours();
+      if (hr < 9) slots[0][1]++;
+      else if (hr < 11) slots[1][1]++;
+      else if (hr < 13) slots[2][1]++;
+      else if (hr < 15) slots[3][1]++;
+      else slots[4][1]++;
+    });
+    var maxSlot = Math.max(1, Math.max.apply(null, slots.map(function (s) { return s[1]; })));
+    $('timeTrendBars').innerHTML = slots.map(function (s) {
+      return barRow(s[0], s[1], maxSlot, num(s[1]) + ' ' + T('votesWord'));
+    }).join('');
+    $('peakTimeBanner').textContent = T('peakTimeText') + ' · ' + num(slots[1][1]) + ' ' + T('votesWord');
+    $('prevCompareBox').innerHTML =
+      barRow(T('currLabel'), nv, total, pctS(nv, total)) +
+      '<p class="muted">' + esc(T('prevLabel')) + ': ' + esc(T('noResult')) + '</p>';
   }
 
   /* ---------- sync & sheet loader ---------- */
@@ -848,13 +949,16 @@
     if (!clean) { toast(T('bad')); return; }
     S.sheetUrl = clean;
     save();
-    fetch(clean).then(function (res) {
+    var fetchUrl = clean + (clean.indexOf('?') >= 0 ? '&' : '?') + '_cb=' + Date.now();
+    fetch(fetchUrl, { cache: 'no-store' }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.text();
     }).then(function (csvText) {
       var rows = votersFromCSV(csvText);
       if (!rows.length) { toast(M('loadErr')); return; }
       setVoters(rows);
+      S.lastSync = Date.now();
+      save();
       toast(M('loaded') + ' ' + rows.length);
       refresh();
     }).catch(function () {
@@ -888,16 +992,71 @@
     $('dataInfo').textContent = num(S.voters.length) + ' ' + T('voterRecords');
   }
 
+  /* ---------- screen 8: admin section ---------- */
+  function promptAdminAccess() {
+    openModal({
+      title: T('adminTitle'),
+      body: '<p>' + esc(T('adminPinPrompt')) + '</p>',
+      text: '',
+      readonly: false,
+      ok: T('login'),
+      onOk: function (val) {
+        if (String(val || '').trim() === String(S.adminPin || '1234')) {
+          show(8);
+        } else {
+          toast(M('adminBadPin'));
+        }
+      }
+    });
+  }
+  function renderAdmin() {
+    var total = S.voters.filter(function (v) { return v.status !== 'Deleted'; }).length;
+    var voted = S.voters.filter(function (v) { return v.status === 'Voted'; }).length;
+    $('admTotal').textContent = num(total);
+    $('admVoted').textContent = num(voted);
+    $('admReqCount').textContent = num(S.requests.length);
+    $('admSheetUrl').value = S.sheetUrl || '';
+    $('admDataMeta').textContent = num(total) + ' ' + T('voterRecords') + ' · ' + T('lastSync') + ': ' + (S.lastSync ? timeS(S.lastSync) : '—');
+    $('admCand').value = S.slip.cand || '';
+    $('admPost').value = S.slip.post || '';
+    $('admFooter').value = S.slip.footer || '';
+
+    var listEl = $('admReqList');
+    if (!S.requests.length) {
+      listEl.innerHTML = '<p class="muted">' + esc(T('adminNoReq')) + '</p>';
+    } else {
+      listEl.innerHTML = S.requests.map(function (r, idx) {
+        var stClass = r.status === 'Approved' ? 'badge-ok' : 'badge-warn';
+        var stLabel = r.status === 'Approved' ? T('approved') : r.status === 'Rejected' ? T('rejected') : T('pending');
+        return '<div class="req-item">' +
+          '<div class="req-head"><b>' + esc(r.name) + '</b><span class="badge ' + stClass + '">' + esc(stLabel) + '</span></div>' +
+          '<div class="vmeta">' + esc(r.mobile) + ' · ' + esc(T('booth')) + ' ' + esc(r.booth) + ' · ' + esc(T('ward')) + ' ' + esc(r.ward) + ' · ' + esc(r.desk) + '</div>' +
+          '<div class="req-actions">' +
+            '<button type="button" class="btn btn-primary" data-req-act="Approved" data-req-idx="' + idx + '">' + esc(T('approve')) + '</button>' +
+            '<button type="button" class="btn btn-warn" data-req-act="Rejected" data-req-idx="' + idx + '">' + esc(T('reject')) + '</button>' +
+          '</div></div>';
+      }).join('');
+    }
+  }
+
   /* ---------- events & boot ---------- */
   function bindEvents() {
     if ($('backBtn')) $('backBtn').addEventListener('click', function () {
       if (cur === 5) show(4);
       else if (cur === 2) show(1);
+      else if (cur === 8) show(S.session ? 7 : 1);
       else show(4);
     });
 
     qsa('#bottomNav [data-go]').forEach(function (b) {
       b.addEventListener('click', function () { show(Number(b.dataset.go)); });
+    });
+
+    qsa('#turnoutSubTabs [data-ttab]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        turnoutTab = b.dataset.ttab;
+        renderTurnout();
+      });
     });
 
     qsa('.lang-btn, #setLang [data-lang]').forEach(function (b) {
@@ -909,7 +1068,15 @@
       });
     });
 
-    qsa('#modeRow [data-mode], #setMode [data-mode]').forEach(function (b) {
+    if ($('themeToggleBtn')) $('themeToggleBtn').addEventListener('click', openThemeModal);
+    if ($('openThemeFromSettingsBtn')) $('openThemeFromSettingsBtn').addEventListener('click', openThemeModal);
+    if ($('themeModalCloseTop')) $('themeModalCloseTop').addEventListener('click', closeThemeModal);
+    if ($('themeModalDone')) $('themeModalDone').addEventListener('click', closeThemeModal);
+    if ($('themeModal')) $('themeModal').addEventListener('click', function (e) {
+      if (e.target === $('themeModal')) closeThemeModal();
+    });
+
+    qsa('#modeRow [data-mode]').forEach(function (b) {
       b.addEventListener('click', function () {
         S.theme.mode = b.dataset.mode;
         save();
@@ -917,7 +1084,7 @@
       });
     });
 
-    qsa('#familyRow [data-family], #setFamily [data-family]').forEach(function (b) {
+    qsa('#familyRow [data-family]').forEach(function (b) {
       b.addEventListener('click', function () {
         S.theme.family = b.dataset.family;
         save();
@@ -948,6 +1115,9 @@
       e.preventDefault();
       show(2);
     });
+
+    if ($('openAdminLoginBtn')) $('openAdminLoginBtn').addEventListener('click', promptAdminAccess);
+    if ($('openAdminSettingsBtn')) $('openAdminSettingsBtn').addEventListener('click', promptAdminAccess);
 
     if ($('regForm')) $('regForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1168,6 +1338,46 @@
 
     if ($('exportCsvBtn')) $('exportCsvBtn').addEventListener('click', exportVotersCSV);
 
+    /* Admin actions */
+    if ($('admReloadSheetBtn')) $('admReloadSheetBtn').addEventListener('click', function () {
+      loadFromSheetUrl($('admSheetUrl').value);
+    });
+    if ($('admExportCsvBtn')) $('admExportCsvBtn').addEventListener('click', exportVotersCSV);
+    if ($('admReqList')) $('admReqList').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-req-act]');
+      if (!btn) return;
+      var idx = Number(btn.dataset.reqIdx);
+      if (S.requests[idx]) {
+        S.requests[idx].status = btn.dataset.reqAct;
+        save();
+        renderAdmin();
+        toast(M('saved'));
+      }
+    });
+    if ($('admSaveSlipBtn')) $('admSaveSlipBtn').addEventListener('click', function () {
+      S.slip.cand = ($('admCand').value || '').trim();
+      S.slip.post = ($('admPost').value || '').trim();
+      S.slip.footer = ($('admFooter').value || '').trim();
+      save();
+      toast(M('saved'));
+    });
+    if ($('admSavePinBtn')) $('admSavePinBtn').addEventListener('click', function () {
+      var p = ($('admNewPin').value || '').trim();
+      if (!/^\d{4}$/.test(p)) { toast(M('adminPinFormat')); return; }
+      S.adminPin = p;
+      $('admNewPin').value = '';
+      save();
+      toast(M('adminPinSaved'));
+    });
+    if ($('admOpenSearchBtn')) $('admOpenSearchBtn').addEventListener('click', function () {
+      if (!S.session) S.session = { mode: 'admin', at: Date.now() };
+      save();
+      show(4);
+    });
+    if ($('admResetBtn')) $('admResetBtn').addEventListener('click', function () {
+      $('resetBtn').click();
+    });
+
     if ($('logoutBtn')) $('logoutBtn').addEventListener('click', function () {
       S.session = null;
       save();
@@ -1208,13 +1418,12 @@
   applyI18n();
   bindEvents();
 
-  
   show(0);
   if (!S.voters.length && S.sheetUrl && isOnline()) {
     loadFromSheetUrl(S.sheetUrl);
   }
   setTimeout(function () {
-    if (S.session && S.session.mode === 'demo') show(4);
+    if (S.session && (S.session.mode === 'demo' || S.session.mode === 'admin')) show(4);
     else if (S.session) show(3);
     else show(1);
   }, 900);
