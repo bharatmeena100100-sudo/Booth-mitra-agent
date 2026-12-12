@@ -408,7 +408,7 @@
 
   /* ---------- CSV parser & exporter ---------- */
   function parseCSV(text) {
-    var rows = [], row = [], field = '', inQuotes = false, i = 0, s = String(text || '').replace(/^﻿/, '');
+    var rows = [], row = [], field = '', inQuotes = false, i = 0, s = String(text || '').replace(/^\uFEFF/, '');
     while (i < s.length) {
       var ch = s[i], next = s[i + 1];
       if (inQuotes) {
@@ -418,12 +418,8 @@
       }
       if (ch === '"') { inQuotes = true; i++; continue; }
       if (ch === ',') { row.push(field); field = ''; i++; continue; }
-      if (ch === '
-' && next === '
-') { row.push(field); rows.push(row); row = []; field = ''; i += 2; continue; }
-      if (ch === '
-' || ch === '
-') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+      if (ch === '\r' && next === '\n') { row.push(field); rows.push(row); row = []; field = ''; i += 2; continue; }
+      if (ch === '\n' || ch === '\r') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
       field += ch; i++;
     }
     if (field.length || row.length) { row.push(field); rows.push(row); }
@@ -455,17 +451,14 @@
   function exportVotersCSV() {
     var escCell = function (val) {
       var str = String(val == null ? '' : val);
-      if (/[",
-
-]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
+      if (/[",\n\r]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
       return str;
     };
     var lines = [CSV_HEAD.map(escCell).join(',')];
     S.voters.forEach(function (v) {
       lines.push(CSV_KEYS.map(function (k) { return escCell(v[k]); }).join(','));
     });
-    var blob = new Blob(['﻿' + lines.join('
-')], { type: 'text/csv;charset=utf-8;' });
+    var blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
@@ -739,8 +732,7 @@
     L.push(v.age + ' / ' + genderLabel(v.gender) + ' • ' + T('house') + ' ' + v.house);
     L.push('EPIC: ' + v.epic);
     if (S.slip.footer) L.push(S.slip.footer);
-    return L.join('
-');
+    return L.join('\n');
   }
   function renderVoter() {
     var v = byId(ui.voterId);
