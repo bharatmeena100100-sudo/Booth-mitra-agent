@@ -367,7 +367,7 @@
       desk: String(r.desk || '').trim(),
       votedAt: r.votedAt || null
     };
-    v.id = boothNo(v.booth) + '-' + v.part + '-' + v.serial + '-' + v.epic;
+    v.id = boothNo(v.booth) + '-W' + v.ward + '-' + v.part + '-' + v.serial + '-' + v.epic;
     if (v.status !== 'Voted') {
       v.desk = v.status === 'Pending' ? '' : v.desk;
     }
@@ -378,12 +378,27 @@
       return { id: v.id, desk: v.desk || 'Table A', ts: v.votedAt || null, agent: S.agent || '' };
     });
   }
+  function ensureSingleWard() {
+    var wards = wardList();
+    if (!wards.length) {
+      S.ward = 'all';
+      ui.ward = 'all';
+      return;
+    }
+    var wardStrs = wards.map(String);
+    var current = (S.ward !== 'all' && S.ward !== '' && S.ward != null) ? String(S.ward) : String(ui.ward);
+    if (wardStrs.indexOf(current) < 0) {
+      current = wardStrs[0];
+    }
+    S.ward = current;
+    ui.ward = current;
+  }
   function setVoters(rows, keepLogs) {
     S.voters = rows;
     S.queue = [];
     var booths = boothList();
     if (booths.indexOf(S.booth) < 0) S.booth = booths[0] || '';
-    S.ward = 'all';
+    ensureSingleWard();
     if (!keepLogs) rebuildLogs();
     save();
   }
@@ -481,7 +496,7 @@
       save();
       openModal({
         title: 'ALREADY_VOTED',
-        body: '<p><b>' + esc(v.name) + '</b> (#' + esc(v.serial) + ')<br>' + esc(v.desk) + ' · ' + timeS(v.votedAt) + '</p>',
+        body: '<p><b>' + esc(v.name) + '</b> (W' + esc(v.ward) + ' • #' + esc(v.serial) + ')<br>' + esc(v.desk) + ' · ' + timeS(v.votedAt) + '</p>',
         ok: null
       });
       refresh();
@@ -599,7 +614,11 @@
   function barTitle() {
     var el = document.getElementById('screen' + cur);
     var key = el ? el.getAttribute('data-title') : '';
-    if (cur === 4) return T('booth') + (boothNo(S.booth) !== '0' ? ' ' + boothNo(S.booth) : '');
+    if (cur === 4) {
+      var bn = boothNo(S.booth);
+      var wt = (S.ward && S.ward !== 'all') ? ' · ' + T('ward') + ' ' + S.ward : '';
+      return T('booth') + (bn !== '0' ? ' ' + bn : '') + wt;
+    }
     return key ? T(key) : T('appName');
   }
   function refresh() {
@@ -614,20 +633,6 @@
   }
 
   /* ---------- screen 3: booth & ward ---------- */
-  function renderBooth() {
-    var sel = $('boothSelect'), booths = boothList();
-    sel.innerHTML = booths.length
-      ? booths.map(function (b) { return '<option value="' + esc(b) + '"' + (b === S.booth ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('')
-      : '<option value="">—</option>';
-    var wards = wardList();
-    $('wardChips').innerHTML = ['all'].concat(wards).map(function (w) {
-      return '<button type="button" class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-ward="' + w + '">' +
-        (w === 'all' ? esc(T('allWards')) : esc(T('ward')) + ' ' + w) + '</button>';
-    }).join('');
-    $('syncState').textContent = T('synced');
-    $('syncState').className = 'badge badge-ok';
-    $('boothInfo').textContent = num(scoped().length) + ' / ' + num(S.voters.length) + ' ' + T('voterRecords');
-  }
   function wardList() {
     var seen = {}, out = [];
     S.voters.forEach(function (v) {
@@ -638,11 +643,26 @@
     });
     return out.sort(function (a, b) { return a - b; });
   }
+  function renderBooth() {
+    var sel = $('boothSelect'), booths = boothList();
+    sel.innerHTML = booths.length
+      ? booths.map(function (b) { return '<option value="' + esc(b) + '"' + (b === S.booth ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('')
+      : '<option value="">—</option>';
+    ensureSingleWard();
+    var wards = wardList();
+    $('wardChips').innerHTML = wards.map(function (w) {
+      return '<button type="button" class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-ward="' + w + '">' +
+        esc(T('ward')) + ' ' + w + '</button>';
+    }).join('');
+    $('syncState').textContent = T('synced');
+    $('syncState').className = 'badge badge-ok';
+    $('boothInfo').textContent = num(scoped().length) + ' / ' + num(S.voters.length) + ' ' + T('voterRecords');
+  }
 
-  /* ---------- screen 4: smart search with side/dropdown filter panel ---------- */
+  /* ---------- screen 4: smart search with single-ward lock ---------- */
   function ageGroup(a) { return a <= 30 ? 'young' : a <= 50 ? 'middle' : 'senior'; }
   function hasActiveFilters() {
-    return ui.status !== 'all' || ui.ward !== 'all' || ui.age !== 'all' || ui.gender !== 'all';
+    return ui.status !== 'all' || ui.age !== 'all' || ui.gender !== 'all';
   }
   function renderFilterPanel() {
     var panel = $('searchFilterPanel');
@@ -657,10 +677,10 @@
       }).join('');
     }
 
-    var wardOpts = [['all', T('all')]].concat(wardList().map(function (w) { return [String(w), T('ward') + ' ' + w]; }));
+    var wards = wardList();
     if ($('wardFilterChips')) {
-      $('wardFilterChips').innerHTML = wardOpts.map(function (c) {
-        return '<button type="button" class="chip' + (String(ui.ward) === c[0] ? ' active' : '') + '" data-wf="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+      $('wardFilterChips').innerHTML = wards.map(function (w) {
+        return '<button type="button" class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-wf="' + esc(w) + '">' + esc(T('ward') + ' ' + w) + '</button>';
       }).join('');
     }
 
@@ -679,19 +699,36 @@
     }
   }
 
+  function renderQuickWardBar() {
+    var bar = $('quickWardBar');
+    if (!bar) return;
+    var wards = wardList();
+    bar.innerHTML = wards.map(function (w) {
+      return '<button type="button" class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-qw="' + esc(w) + '">' +
+        esc(T('ward') + ' ' + w) + '</button>';
+    }).join('');
+  }
+
   function renderSearch() {
+    ensureSingleWard();
+    renderQuickWardBar();
     renderFilterPanel();
-    var all = scoped(), voted = all.filter(function (v) { return v.status === 'Voted'; });
+
+    var all = scoped();
+    var activeWard = String(S.ward);
+    var wardVoters = (activeWard !== 'all')
+      ? all.filter(function (v) { return String(v.ward) === activeWard; })
+      : all;
+
+    var voted = wardVoters.filter(function (v) { return v.status === 'Voted'; });
     var d = { 'Table A': 0, 'Table B': 0, 'Table C': 0 };
     voted.forEach(function (v) { if (d[v.desk] !== undefined) d[v.desk]++; });
-    $('stTotal').textContent = num(all.length);
-    $('stVoted').textContent = num(voted.length) + ' (' + pctS(voted.length, all.length) + ')';
+    $('stTotal').textContent = num(wardVoters.length);
+    $('stVoted').textContent = num(voted.length) + ' (' + pctS(voted.length, wardVoters.length) + ')';
     $('stABC').textContent = d['Table A'] + '/' + d['Table B'] + '/' + d['Table C'];
 
     var q = ui.query.trim().toLowerCase();
-    var list = all.filter(function (v) {
-      if (S.ward !== 'all' && String(v.ward) !== String(S.ward)) return false;
-      if (ui.ward !== 'all' && String(v.ward) !== String(ui.ward)) return false;
+    var list = wardVoters.filter(function (v) {
       if (ui.status === 'pending' && v.status !== 'Pending') return false;
       if (ui.status === 'voted' && v.status !== 'Voted') return false;
       if (ui.age !== 'all' && ageGroup(v.age) !== ui.age) return false;
@@ -703,7 +740,8 @@
       return true;
     });
     list.sort(function (a, b) { return a.serial - b.serial; });
-    $('listCount').textContent = T('showing') + ' ' + Math.min(list.length, 60) + ' / ' + list.length;
+    $('listCount').textContent = T('showing') + ' ' + Math.min(list.length, 60) + ' / ' + list.length +
+      (activeWard !== 'all' ? ' (' + T('ward') + ' ' + activeWard + ')' : '');
     $('voterList').innerHTML = list.length
       ? list.slice(0, 60).map(voterCard).join('')
       : '<p class="muted center">' + esc(T('noResult')) + '</p>';
@@ -714,7 +752,7 @@
     var right = v.status === 'Voted'
       ? '<span class="badge badge-ok">' + esc(T('votedOn')) + ' • ' + esc(v.desk) + '</span>'
       : '<button type="button" class="btn btn-primary" data-mark="' + esc(v.id) + '">' + esc(T('markVoted')) + '</button>';
-    return '<div class="voter" data-open="' + esc(v.id) + '"><div><div class="vname"><span class="sno">#' + esc(v.serial) + '</span>' + esc(v.name) + '</div>' +
+    return '<div class="voter" data-open="' + esc(v.id) + '"><div><div class="vname"><span class="sno">W' + esc(v.ward) + ' • #' + esc(v.serial) + '</span>' + esc(v.name) + '</div>' +
       '<div class="vmeta">' + esc(rel) + ': ' + esc(v.guardian) + '</div>' +
       '<div class="vmeta">EPIC: ' + esc(v.epic) + ' • ' + esc(v.age) + '/' + esc(genderLabel(v.gender)) + '</div></div>' + right + '</div>';
   }
@@ -726,7 +764,7 @@
       L.push([S.slip.cand, S.slip.post].filter(Boolean).join(' — '));
     }
     L.push(T('booth') + ': ' + v.booth);
-    L.push(T('part') + ' ' + v.part + ' • ' + T('serial') + ' ' + v.serial);
+    L.push(T('ward') + ' ' + v.ward + ' • ' + T('part') + ' ' + v.part + ' • ' + T('serial') + ' ' + v.serial);
     L.push(v.name);
     L.push(rel + ': ' + v.guardian);
     L.push(v.age + ' / ' + genderLabel(v.gender) + ' • ' + T('house') + ' ' + v.house);
@@ -741,7 +779,7 @@
     $('vdCard').innerHTML =
       '<p class="vd-name">' + esc(v.name) + '</p>' +
       '<div class="vmeta">' + esc(rel) + ': ' + esc(v.guardian) + ' • ' + esc(v.age) + ' / ' + esc(genderLabel(v.gender)) + '</div>' +
-      '<div class="vmeta">' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(T('part')) + ' ' + esc(v.part) +
+      '<div class="vmeta">' + esc(T('ward')) + ' ' + esc(v.ward) + ' • ' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(T('part')) + ' ' + esc(v.part) +
       ' • ' + esc(T('house')) + ' ' + esc(v.house) + ' • EPIC ' + esc(v.epic) + '</div>';
     var candLine = (S.slip.showCand && (S.slip.cand || S.slip.post))
       ? '<h4>' + esc([S.slip.cand, S.slip.post].filter(Boolean).join(' — ')) + '</h4>'
@@ -749,7 +787,7 @@
     $('slipCard').innerHTML =
       candLine +
       '<div>' + esc(T('booth')) + ': ' + esc(v.booth) + '</div>' +
-      '<div>' + esc(T('part')) + ' ' + esc(v.part) + ' • ' + esc(T('serial')) + ' ' + esc(v.serial) + '</div>' +
+      '<div>' + esc(T('ward')) + ' ' + esc(v.ward) + ' • ' + esc(T('part')) + ' ' + esc(v.part) + ' • ' + esc(T('serial')) + ' ' + esc(v.serial) + '</div>' +
       '<div class="sl-name">' + esc(v.name) + '</div>' +
       '<div>' + esc(rel) + ': ' + esc(v.guardian) + '</div>' +
       '<div>' + esc(v.age) + ' / ' + esc(genderLabel(v.gender)) + '</div>' +
@@ -870,7 +908,7 @@
     $('recentList').innerHTML = rec.length
       ? rec.map(function (l) {
           var v = scopeIds[l.id];
-          return '<div class="recent"><div><b>' + esc(v.name) + '</b><div class="vmeta">' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(l.desk) + '</div></div><div>' + timeS(l.ts) +
+          return '<div class="recent"><div><b>' + esc(v.name) + '</b><div class="vmeta">W' + esc(v.ward) + ' • ' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(l.desk) + '</div></div><div>' + timeS(l.ts) +
             (canUndo(v) ? '<br><button type="button" data-undo="' + esc(v.id) + '">Undo</button>' : '') + '</div></div>';
         }).join('')
       : '<p class="muted center">' + esc(T('noEntries')) + '</p>';
@@ -1045,378 +1083,4 @@
     });
 
     qsa('#turnoutSubTabs [data-ttab]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        turnoutTab = b.dataset.ttab;
-        renderTurnout();
-      });
-    });
-
-    qsa('.lang-btn, #setLang [data-lang]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        S.lang = b.dataset.lang;
-        save();
-        applyI18n();
-        refresh();
-      });
-    });
-
-    if ($('themeToggleBtn')) $('themeToggleBtn').addEventListener('click', openThemeModal);
-    if ($('openThemeFromSettingsBtn')) $('openThemeFromSettingsBtn').addEventListener('click', openThemeModal);
-    if ($('themeModalCloseTop')) $('themeModalCloseTop').addEventListener('click', closeThemeModal);
-    if ($('themeModalDone')) $('themeModalDone').addEventListener('click', closeThemeModal);
-    if ($('themeModal')) $('themeModal').addEventListener('click', function (e) {
-      if (e.target === $('themeModal')) closeThemeModal();
-    });
-
-    qsa('#modeRow [data-mode]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        S.theme.mode = b.dataset.mode;
-        save();
-        applyTheme();
-      });
-    });
-
-    qsa('#familyRow [data-family]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        S.theme.family = b.dataset.family;
-        save();
-        applyTheme();
-      });
-    });
-
-    if ($('loginForm')) $('loginForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var mob = ($('loginMobile').value || '').trim();
-      var em = ($('loginEmail').value || '').trim();
-      var okMob = /^\d{10}$/.test(mob);
-      var okEm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
-      if (!okMob && !okEm) { toast(M('loginErr')); return; }
-      S.session = { mode: 'agent', contact: okMob ? mob : em, at: Date.now() };
-      S.agent = okMob ? mob : em;
-      save();
-      show(3);
-    });
-
-    if ($('demoBtn')) $('demoBtn').addEventListener('click', function () {
-      S.session = { mode: 'demo', at: Date.now() };
-      save();
-      show(4);
-    });
-
-    if ($('goReg')) $('goReg').addEventListener('click', function (e) {
-      e.preventDefault();
-      show(2);
-    });
-
-    if ($('openAdminLoginBtn')) $('openAdminLoginBtn').addEventListener('click', promptAdminAccess);
-    if ($('openAdminSettingsBtn')) $('openAdminSettingsBtn').addEventListener('click', promptAdminAccess);
-
-    if ($('regForm')) $('regForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var name = ($('regName').value || '').trim();
-      var mob = ($('regMobile').value || '').trim();
-      var em = ($('regEmail').value || '').trim();
-      var ref = ($('regRef').value || '').trim();
-      var cand = ($('regCand').value || '').trim();
-      var post = ($('regPost').value || '').trim();
-      var booth = ($('regBooth').value || '').trim();
-      var ward = ($('regWard').value || '').trim();
-      var desk = ($('regDesk').value || 'Table A').trim();
-      if (!name || !/^\d{10}$/.test(mob) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || !ref || !cand || !post || !booth || !ward) {
-        toast(M('regErr'));
-        return;
-      }
-      S.requests.push({
-        id: 'REQ-' + Date.now(),
-        date: new Date().toISOString().slice(0, 10),
-        name: name, mobile: mob, email: em, ref: ref,
-        cand: cand, post: post, booth: booth, ward: ward, desk: desk,
-        status: 'Pending'
-      });
-      S.desk = desk;
-      S.agent = name;
-      save();
-      $('regStatus').textContent = 'Pending';
-      $('regStatus').className = 'badge badge-warn';
-      toast(M('regOk'));
-    });
-
-    if ($('boothSelect')) $('boothSelect').addEventListener('change', function () {
-      S.booth = this.value;
-      S.ward = 'all';
-      save();
-      renderBooth();
-    });
-
-    if ($('wardChips')) $('wardChips').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-ward]'); if (!btn) return;
-      S.ward = btn.dataset.ward;
-      save();
-      renderBooth();
-    });
-
-    if ($('openSearchBtn')) $('openSearchBtn').addEventListener('click', function () {
-      show(4);
-    });
-
-    if ($('searchInput')) $('searchInput').addEventListener('input', function () {
-      ui.query = this.value || '';
-      renderSearch();
-    });
-
-    if ($('filterToggleBtn')) $('filterToggleBtn').addEventListener('click', function () {
-      ui.panelOpen = !ui.panelOpen;
-      renderFilterPanel();
-    });
-
-    if ($('clearFiltersBtn')) $('clearFiltersBtn').addEventListener('click', function () {
-      ui.status = 'all';
-      ui.ward = 'all';
-      ui.age = 'all';
-      ui.gender = 'all';
-      renderSearch();
-    });
-
-    if ($('statusChips')) $('statusChips').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-st]'); if (!btn) return;
-      ui.status = btn.dataset.st;
-      renderSearch();
-    });
-
-    if ($('wardFilterChips')) $('wardFilterChips').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-wf]'); if (!btn) return;
-      ui.ward = btn.dataset.wf;
-      renderSearch();
-    });
-
-    if ($('ageFilterChips')) $('ageFilterChips').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-af]'); if (!btn) return;
-      ui.age = btn.dataset.af;
-      renderSearch();
-    });
-
-    if ($('genderFilterChips')) $('genderFilterChips').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-gf]'); if (!btn) return;
-      ui.gender = btn.dataset.gf;
-      renderSearch();
-    });
-
-    if ($('voterList')) $('voterList').addEventListener('click', function (e) {
-      var mk = e.target.closest('[data-mark]');
-      if (mk) {
-        e.stopPropagation();
-        mark(mk.dataset.mark);
-        return;
-      }
-      var card = e.target.closest('[data-open]');
-      if (card) {
-        ui.voterId = card.dataset.open;
-        show(5);
-      }
-    });
-
-    if ($('vdMark')) $('vdMark').addEventListener('click', function () {
-      if (ui.voterId) mark(ui.voterId);
-    });
-    if ($('vdUndo')) $('vdUndo').addEventListener('click', function () {
-      if (ui.voterId) undo(ui.voterId);
-    });
-
-    qsa('[data-share]').forEach(function (b) {
-      b.addEventListener('click', function () { shareCurrent(b.dataset.share); });
-    });
-
-    if ($('syncTurnoutBtn')) $('syncTurnoutBtn').addEventListener('click', syncNow);
-    if ($('syncNowBtn')) $('syncNowBtn').addEventListener('click', syncNow);
-
-    if ($('recentList')) $('recentList').addEventListener('click', function (e) {
-      var ub = e.target.closest('[data-undo]'); if (!ub) return;
-      undo(ub.dataset.undo);
-    });
-
-    if ($('setLarge')) $('setLarge').addEventListener('change', function () {
-      S.large = this.checked;
-      save();
-      applyTheme();
-    });
-    if ($('setCand')) $('setCand').addEventListener('input', function () { S.slip.cand = this.value; save(); });
-    if ($('setPost')) $('setPost').addEventListener('input', function () { S.slip.post = this.value; save(); });
-    if ($('setFooter')) $('setFooter').addEventListener('input', function () { S.slip.footer = this.value; save(); });
-    if ($('setShowCand')) $('setShowCand').addEventListener('change', function () { S.slip.showCand = this.checked; save(); });
-    if ($('setHelpline')) $('setHelpline').addEventListener('input', function () {
-      S.slip.helpline = this.value;
-      save();
-      $('callHelpline').href = S.slip.helpline ? 'tel:' + S.slip.helpline.replace(/[^\d+]/g, '') : '#';
-    });
-
-    qsa('#setConn [data-conn]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        S.conn = b.dataset.conn;
-        save();
-        renderSettings();
-      });
-    });
-
-    if ($('showRoomBtn')) $('showRoomBtn').addEventListener('click', function () {
-      var code = S.booth ? roomCode() : '—';
-      openModal({
-        title: T('roomCode'),
-        body: '<p>' + esc(M('connInfo')) + '</p><p><b>' + esc(code) + '</b></p>',
-        ok: null
-      });
-    });
-
-    if ($('connectRoomBtn')) $('connectRoomBtn').addEventListener('click', function () {
-      var code = S.booth ? roomCode() : '—';
-      S.lastSync = Date.now();
-      save();
-      renderSettings();
-      toast(M('connInfo') + ' ' + code);
-    });
-
-    if ($('setLock')) $('setLock').addEventListener('change', function () {
-      S.lock = this.checked;
-      save();
-      renderSettings();
-    });
-    if ($('setOffline')) $('setOffline').addEventListener('change', function () {
-      S.forceOffline = this.checked;
-      save();
-      setBadge();
-      renderSettings();
-    });
-    if ($('setUndo')) $('setUndo').addEventListener('change', function () {
-      S.undoOn = this.checked;
-      save();
-    });
-
-    if ($('exportWaBtn')) $('exportWaBtn').addEventListener('click', function () {
-      openModal({ title: T('exportWa'), text: exportTicks(), readonly: true, ok: null });
-    });
-    if ($('importWaBtn')) $('importWaBtn').addEventListener('click', function () {
-      openModal({
-        title: T('importWa'),
-        body: '<p>' + esc(T('importWa')) + '</p>',
-        text: '',
-        readonly: false,
-        ok: T('connect'),
-        onOk: function (val) { importTicks(val); }
-      });
-    });
-
-    if ($('loadSheetBtn')) $('loadSheetBtn').addEventListener('click', function () {
-      loadFromSheetUrl($('sheetUrl').value);
-    });
-
-    if ($('csvInput')) $('csvInput').addEventListener('change', function () {
-      var file = this.files && this.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function () {
-        var rows = votersFromCSV(reader.result);
-        if (!rows.length) { toast(M('loadErr')); return; }
-        setVoters(rows);
-        toast(M('loaded') + ' ' + rows.length);
-        refresh();
-      };
-      reader.readAsText(file, 'UTF-8');
-      this.value = '';
-    });
-
-    if ($('loadDemoBtn')) $('loadDemoBtn').addEventListener('click', function () {
-      if (S.sheetUrl) loadFromSheetUrl(S.sheetUrl);
-      else refresh();
-    });
-
-    if ($('exportCsvBtn')) $('exportCsvBtn').addEventListener('click', exportVotersCSV);
-
-    /* Admin actions */
-    if ($('admReloadSheetBtn')) $('admReloadSheetBtn').addEventListener('click', function () {
-      loadFromSheetUrl($('admSheetUrl').value);
-    });
-    if ($('admExportCsvBtn')) $('admExportCsvBtn').addEventListener('click', exportVotersCSV);
-    if ($('admReqList')) $('admReqList').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-req-act]');
-      if (!btn) return;
-      var idx = Number(btn.dataset.reqIdx);
-      if (S.requests[idx]) {
-        S.requests[idx].status = btn.dataset.reqAct;
-        save();
-        renderAdmin();
-        toast(M('saved'));
-      }
-    });
-    if ($('admSaveSlipBtn')) $('admSaveSlipBtn').addEventListener('click', function () {
-      S.slip.cand = ($('admCand').value || '').trim();
-      S.slip.post = ($('admPost').value || '').trim();
-      S.slip.footer = ($('admFooter').value || '').trim();
-      save();
-      toast(M('saved'));
-    });
-    if ($('admSavePinBtn')) $('admSavePinBtn').addEventListener('click', function () {
-      var p = ($('admNewPin').value || '').trim();
-      if (!/^\d{4}$/.test(p)) { toast(M('adminPinFormat')); return; }
-      S.adminPin = p;
-      $('admNewPin').value = '';
-      save();
-      toast(M('adminPinSaved'));
-    });
-    if ($('admOpenSearchBtn')) $('admOpenSearchBtn').addEventListener('click', function () {
-      if (!S.session) S.session = { mode: 'admin', at: Date.now() };
-      save();
-      show(4);
-    });
-    if ($('admResetBtn')) $('admResetBtn').addEventListener('click', function () {
-      $('resetBtn').click();
-    });
-
-    if ($('logoutBtn')) $('logoutBtn').addEventListener('click', function () {
-      S.session = null;
-      save();
-      show(1);
-    });
-
-    if ($('resetBtn')) $('resetBtn').addEventListener('click', function () {
-      openModal({
-        title: T('reset'),
-        body: '<p>' + esc(M('confirmReset')) + '</p>',
-        ok: T('reset'),
-        onOk: function () {
-          localStorage.removeItem(KEY);
-          S = defaults();
-          save();
-          applyTheme();
-          applyI18n();
-          show(1);
-        }
-      });
-    });
-
-    if ($('modalClose')) $('modalClose').addEventListener('click', closeModal);
-    if ($('modalOk')) $('modalOk').addEventListener('click', function () {
-      var fn = modalOk;
-      var val = $('modalText').value;
-      closeModal();
-      if (fn) fn(val);
-    });
-
-    window.addEventListener('online', setBadge);
-    window.addEventListener('offline', setBadge);
-  }
-
-  /* ---------- init ---------- */
-  load();
-  applyTheme();
-  applyI18n();
-  bindEvents();
-
-  show(0);
-  if (!S.voters.length && S.sheetUrl && isOnline()) {
-    loadFromSheetUrl(S.sheetUrl);
-  }
-  setTimeout(function () {
-    if (S.session && (S.session.mode === 'demo' || S.session.mode === 'admin')) show(4);
-    else if (S.session) show(3);
-    else show(1);
-  }, 900);
-})();
+      
