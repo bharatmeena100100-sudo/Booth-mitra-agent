@@ -16,8 +16,8 @@
 
   /* ---------- EmailJS OTP Config ---------- */
   var EMAILJS_CONFIG = {
-    serviceId: 'यहाँ_अपनी_नई_Service_ID_डालें',
-    templateId: '7cor9mw',
+    serviceId: 'service_cqc40wo',
+    templateId: 'template_4evf0ck',
     publicKey: 'LoRmuWgk_6_rSWYdm',
     defaultAdminEmail: 'bharatmeena100100@gmail.com'
   };
@@ -2003,6 +2003,3 @@
     }
   }, 900);
 })();
-```[cite: 4, 6]
-
-अगर आप अपनी नई **Service ID** बता दें, तो मैं उसे भी सीधे डाल दूँगा।
