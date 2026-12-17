@@ -240,6 +240,9 @@
 
   /* ---------- state ---------- */
   function createInitialAdminSecret() {
+    return 'ADMIN2026';
+  }
+  function createGeneratedAdminCode() {
     return 'ADM-' + String(1000 + Math.floor(Math.random() * 9000));
   }
   function defaults() {
@@ -1409,7 +1412,7 @@
     savePinBtn.parentNode.insertBefore(box, savePinBtn.nextSibling);
 
     $('admGenCodeBtn').addEventListener('click', function () {
-      var gen = createInitialAdminSecret();
+      var gen = createGeneratedAdminCode();
       S.adminPin = gen;
       save();
       if ($('admNewPin')) $('admNewPin').value = gen;
