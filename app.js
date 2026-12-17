@@ -45,7 +45,7 @@
     adminLoginBtn: ['🔐 एडमिन पैनल (Admin Section)', '🔐 Admin Panel'],
     adminTitle: ['एडमिन पैनल', 'Admin Panel'],
     adminReqCount: ['एजेंट रिक्वेस्ट', 'Agent Requests'],
-    adminSheetTitle: ['1. मास्टर डेटा व Google Sheet सिंक', '1. Master Data & Google Sheet Sync'],
+    adminSheetTitle: ['1. वोटर डेटा सोर्स व Google Sheet सिंक', '1. Voter Data Source & Google Sheet Sync'],
     adminReloadBtn: ['ताज़ा डेटा लोड करें', 'Load Fresh Data'],
     adminReqTitle: ['2. एजेंट अप्रूवल रिक्वेस्ट', '2. Agent Approval Requests'],
     adminNoReq: ['अभी कोई एजेंट रिक्वेस्ट नहीं है', 'No agent requests yet'],
@@ -89,6 +89,7 @@
     searchPh: ['नाम, EPIC या क्रम संख्या खोजें', 'Search name, EPIC or serial no.'],
     filterTitle: ['किस आधार पर छांटना / खोजना है?', 'Filter voters by'],
     clearFilters: ['साफ़ करें', 'Clear'],
+    applyFilters: ['अप्लाई', 'Apply'],
     statusLabel: ['स्थिति', 'Status'],
     ageLabel: ['आयु वर्ग', 'Age group'],
     genderLabel: ['लिंग', 'Gender'],
@@ -147,11 +148,9 @@
     noEntries: ['अभी कोई एंट्री नहीं', 'No entries yet'],
     settingsTitle: ['सेटिंग', 'Settings'],
     s1: ['1. भाषा व डिस्प्ले', '1. Language & Display'],
-    s2: ['2. वोटर पर्ची', '2. Voter Slip'],
-    s3: ['3. ऑफलाइन सिंक व डेटा', '3. Offline Sync & Data'],
-    s4: ['4. वोटर डेटा सोर्स', '4. Voter Data Source'],
-    s5: ['5. सुरक्षा व एडमिन', '5. Security & Admin'],
-    s6: ['6. ऐप के बारे में', '6. About'],
+    s3: ['2. ऑफलाइन सिंक व डेटा (Multi-Device)', '2. Offline Sync & Data'],
+    s5: ['3. सुरक्षा व एडमिन', '3. Security & Admin'],
+    s6: ['4. ऐप के बारे में', '4. About'],
     language: ['भाषा', 'Language'],
     largeFont: ['बड़े अक्षर (वरिष्ठ एजेंट)', 'Large text (senior agents)'],
     footer: ['पर्ची का फुटर संदेश', 'Slip footer message'],
@@ -164,15 +163,13 @@
     connect: ['कनेक्ट करें', 'Connect'],
     isolate: ['बूथ आइसोलेशन (केवल चुने बूथ का डेटा)', 'Booth isolation (selected booth only)'],
     forceOffline: ['ऑफलाइन मोड (टेस्ट)', 'Offline mode (test)'],
-    devices: ['जुड़े डिवाइस', 'Connected devices'],
+    devices: ['जुड़े डिवाइस / टेबल', 'Connected devices / tables'],
     lastSync: ['आख़िरी सिंक', 'Last sync'],
     syncNowFull: ['अभी सिंक करें (Sync Now)', 'Sync Now'],
     exportWa: ['WhatsApp एक्सपोर्ट', 'WhatsApp export'],
     importWa: ['इम्पोर्ट (पेस्ट)', 'Import (paste)'],
     sheetUrl: ['Google Sheet (Publish to web → CSV) लिंक', 'Google Sheet (Publish to web → CSV) link'],
-    loadSheet: ['शीट से लोड करें', 'Load from sheet'],
     csvFile: ['CSV फ़ाइल इम्पोर्ट', 'Import CSV file'],
-    loadDemo: ['डेटा रीफ़्रेश करें', 'Refresh data'],
     exportCsv: ['CSV एक्सपोर्ट', 'Export CSV'],
     undoOn: ['5 मिनट में Undo की अनुमति', 'Allow Undo within 5 minutes'],
     logout: ['लॉग आउट', 'Log out'],
@@ -185,9 +182,7 @@
     offline: ['Offline', 'Offline'],
     synced: ['सिंक हो गया', 'Synced'],
     locked: ['लॉक्ड: केवल बूथ', 'Locked: booth only'],
-    slipFooterDef: ['कृपया अपना कीमती वोट अवश्य दें।', 'Please cast your valuable vote.'],
     voterRecords: ['वोटर रिकॉर्ड', 'voter records'],
-    needBooth: ['पहले बूथ चुनें', 'Select a booth first'],
     bad: ['गलत इनपुट', 'Invalid input']
   };
 
@@ -195,7 +190,6 @@
     loginErr: ['सही 10 अंकों का मोबाइल या ईमेल डालें', 'Enter a valid 10-digit mobile or email'],
     marked: ['वोट मार्क हो गया', 'Marked as voted'],
     undone: ['वोट Undo किया गया', 'Vote undone'],
-    dup: ['ALREADY_VOTED', 'ALREADY_VOTED'],
     regOk: ['रिक्वेस्ट सबमिट हो गई — अप्रूवल लंबित', 'Request submitted — approval pending'],
     regErr: ['सभी फील्ड सही भरें (नाम, मोबाइल, ईमेल…)', 'Fill all fields correctly (name, mobile, email…)'],
     synced: ['सिंक पूरा', 'Sync complete'],
@@ -206,7 +200,7 @@
     loadErr: ['डेटा लोड नहीं हो सका', 'Could not load data'],
     imported: ['इम्पोर्ट पूरा:', 'Import done:'],
     isoBlock: ['दूसरे बूथ का डेटा आइसोलेशन के कारण रोका गया', 'Other-booth data blocked by isolation'],
-    connInfo: ['असली क्लाउड/Bluetooth सिंक के लिए बैकएंड/शीट लिंक जोड़ें। रूम कोड:', 'Connect a sheet/backend for live sync. Room code:'],
+    connInfo: ['असली क्लाउड सिंक के लिए Firebase/Apps Script जोड़ें। रूम कोड:', 'Add Firebase/Apps Script for live sync. Room code:'],
     confirmReset: ['सारा लोकल डेटा मिट जाएगा। जारी रखें?', 'All local data will be erased. Continue?'],
     copied: ['कॉपी हुआ', 'Copied'],
     adminBadPin: ['गलत एडमिन PIN', 'Incorrect Admin PIN'],
@@ -228,7 +222,7 @@
       queue: [],
       requests: [],
       booth: '',
-      ward: 'all',
+      ward: '',
       desk: 'Table A',
       lock: true,
       forceOffline: false,
@@ -280,9 +274,12 @@
     voterId: null,
     panelOpen: false,
     status: 'all',
-    ward: 'all',
     age: 'all',
-    gender: 'all'
+    gender: 'all',
+    draftWard: '',
+    draftStatus: 'all',
+    draftAge: 'all',
+    draftGender: 'all'
   };
 
   var T = function (k) {
@@ -298,36 +295,21 @@
 
   /* ---------- data model ---------- */
   var HEADER_MAP = {
-    'booth no & name': 'booth',
-    'booth no & name (बूथ)': 'booth',
-    'ward no': 'ward',
-    'ward no (वार्ड)': 'ward',
-    'part no': 'part',
-    'part no (भाग सं.)': 'part',
-    'serial no': 'serial',
-    'serial no (क्रम सं.)': 'serial',
-    'voter name': 'name',
-    'voter name (मतदाता का नाम)': 'name',
-    'guardian name': 'guardian',
-    'guardian name (पिता/पति का नाम)': 'guardian',
-    'relation': 'relation',
-    'relation (संबंध)': 'relation',
-    'epic no': 'epic',
-    'epic no (वोटर ID)': 'epic',
-    'license / ref no': 'ref',
-    'license / ref no (लाइसेंस सं.)': 'ref',
-    'age': 'age',
-    'age (आयु)': 'age',
-    'gender': 'gender',
-    'gender (लिंग)': 'gender',
-    'house no': 'house',
-    'house no (मकान सं.)': 'house',
-    'voting status': 'status',
-    'voting status (वोट स्थिति)': 'status',
-    'marked by desk': 'desk',
-    'marked by desk (डेस्क)': 'desk'
+    'booth no & name': 'booth', 'booth no & name (बूथ)': 'booth',
+    'ward no': 'ward', 'ward no (वार्ड)': 'ward',
+    'part no': 'part', 'part no (भाग सं.)': 'part',
+    'serial no': 'serial', 'serial no (क्रम सं.)': 'serial',
+    'voter name': 'name', 'voter name (मतदाता का नाम)': 'name',
+    'guardian name': 'guardian', 'guardian name (पिता/पति का नाम)': 'guardian',
+    'relation': 'relation', 'relation (संबंध)': 'relation',
+    'epic no': 'epic', 'epic no (वोटर ID)': 'epic',
+    'license / ref no': 'ref', 'license / ref no (लाइसेंस सं.)': 'ref',
+    'age': 'age', 'age (आयु)': 'age',
+    'gender': 'gender', 'gender (लिंग)': 'gender',
+    'house no': 'house', 'house no (मकान सं.)': 'house',
+    'voting status': 'status', 'voting status (वोट स्थिति)': 'status',
+    'marked by desk': 'desk', 'marked by desk (डेस्क)': 'desk'
   };
-
   var CSV_HEAD = [
     'Booth No & Name (बूथ)', 'Ward No (वार्ड)', 'Part No (भाग सं.)', 'Serial No (क्रम सं.)',
     'Voter Name (मतदाता का नाम)', 'Guardian Name (पिता/पति का नाम)', 'Relation (संबंध)',
@@ -350,9 +332,10 @@
     return 'Pending';
   }
   function makeVoter(r) {
+    var wNum = parseInt(r.ward, 10);
     var v = {
       booth: String(r.booth || '').trim(),
-      ward: parseInt(r.ward, 10) || 0,
+      ward: isNaN(wNum) ? 0 : wNum,
       part: String(r.part || '').trim(),
       serial: parseInt(r.serial, 10) || 0,
       name: String(r.name || '').trim(),
@@ -368,9 +351,7 @@
       votedAt: r.votedAt || null
     };
     v.id = boothNo(v.booth) + '-W' + v.ward + '-' + v.part + '-' + v.serial + '-' + v.epic;
-    if (v.status !== 'Voted') {
-      v.desk = v.status === 'Pending' ? '' : v.desk;
-    }
+    if (v.status !== 'Voted') v.desk = v.status === 'Pending' ? '' : v.desk;
     return v;
   }
   function rebuildLogs() {
@@ -378,27 +359,37 @@
       return { id: v.id, desk: v.desk || 'Table A', ts: v.votedAt || null, agent: S.agent || '' };
     });
   }
+  function wardList() {
+    var seen = {}, out = [];
+    S.voters.forEach(function (v) {
+      if (v.status !== 'Deleted' && (!S.lock || !S.booth || v.booth === S.booth)) {
+        var wk = String(v.ward || 0);
+        if (!seen[wk]) { seen[wk] = 1; out.push(wk); }
+      }
+    });
+    return out.sort(function (a, b) { return Number(a) - Number(b); });
+  }
   function ensureSingleWard() {
     var wards = wardList();
-    if (!wards.length) {
-      S.ward = 'all';
-      ui.ward = 'all';
-      return;
-    }
-    var wardStrs = wards.map(String);
-    var current = (S.ward !== 'all' && S.ward !== '' && S.ward != null) ? String(S.ward) : String(ui.ward);
-    if (wardStrs.indexOf(current) < 0) {
-      current = wardStrs[0];
-    }
-    S.ward = current;
-    ui.ward = current;
+    if (!wards.length) { S.ward = ''; ui.draftWard = ''; return; }
+    var curW = String(S.ward == null ? '' : S.ward);
+    S.ward = wards.indexOf(curW) < 0 ? wards[0] : curW;
+    if (wards.indexOf(String(ui.draftWard)) < 0) ui.draftWard = S.ward;
+  }
+  function syncDraftFromActive() {
+    ui.draftWard = String(S.ward == null ? '' : S.ward);
+    ui.draftStatus = ui.status;
+    ui.draftAge = ui.age;
+    ui.draftGender = ui.gender;
   }
   function setVoters(rows, keepLogs) {
     S.voters = rows;
     S.queue = [];
     var booths = boothList();
     if (booths.indexOf(S.booth) < 0) S.booth = booths[0] || '';
+    S.ward = '';
     ensureSingleWard();
+    syncDraftFromActive();
     if (!keepLogs) rebuildLogs();
     save();
   }
@@ -536,30 +527,17 @@
     $('modalTitle').textContent = o.title || '';
     $('modalBody').innerHTML = o.body || '';
     var ta = $('modalText');
-    if (o.text !== undefined) {
-      ta.classList.remove('hidden');
-      ta.value = o.text;
-      ta.readOnly = !!o.readonly;
-    } else {
-      ta.classList.add('hidden');
-    }
+    if (o.text !== undefined) { ta.classList.remove('hidden'); ta.value = o.text; ta.readOnly = !!o.readonly; }
+    else { ta.classList.add('hidden'); }
     var ok = $('modalOk');
     if (o.ok) { ok.classList.remove('hidden'); ok.textContent = o.ok; }
     else { ok.classList.add('hidden'); }
     modalOk = o.onOk || null;
     $('modal').classList.remove('hidden');
   }
-  function closeModal() {
-    $('modal').classList.add('hidden');
-    modalOk = null;
-  }
-
-  function openThemeModal() {
-    if ($('themeModal')) $('themeModal').classList.remove('hidden');
-  }
-  function closeThemeModal() {
-    if ($('themeModal')) $('themeModal').classList.add('hidden');
-  }
+  function closeModal() { $('modal').classList.add('hidden'); modalOk = null; }
+  function openThemeModal() { if ($('themeModal')) $('themeModal').classList.remove('hidden'); }
+  function closeThemeModal() { if ($('themeModal')) $('themeModal').classList.add('hidden'); }
 
   function resolvedMode() {
     var m = S.theme.mode;
@@ -570,12 +548,8 @@
     var name = S.theme.family + '-' + resolvedMode();
     document.documentElement.setAttribute('data-theme', name);
     document.documentElement.classList.toggle('large', !!S.large);
-    qsa('#modeRow [data-mode]').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.mode === S.theme.mode);
-    });
-    qsa('#familyRow [data-family]').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.family === S.theme.family);
-    });
+    qsa('#modeRow [data-mode]').forEach(function (b) { b.classList.toggle('active', b.dataset.mode === S.theme.mode); });
+    qsa('#familyRow [data-family]').forEach(function (b) { b.classList.toggle('active', b.dataset.family === S.theme.family); });
     var mt = document.querySelector('meta[name="theme-color"]');
     if (mt) mt.content = getComputedStyle(document.documentElement).getPropertyValue('--bar-bg').trim() || '#0284C7';
   }
@@ -583,9 +557,7 @@
     document.documentElement.lang = S.lang === 'en' ? 'en' : 'hi';
     qsa('[data-i18n]').forEach(function (el) { el.textContent = T(el.getAttribute('data-i18n')); });
     qsa('[data-i18n-ph]').forEach(function (el) { el.placeholder = T(el.getAttribute('data-i18n-ph')); });
-    qsa('.lang-btn, #setLang [data-lang]').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.lang === S.lang);
-    });
+    qsa('.lang-btn, #setLang [data-lang]').forEach(function (b) { b.classList.toggle('active', b.dataset.lang === S.lang); });
     if ($('splashName')) $('splashName').textContent = T('appName');
   }
   function setBadge() {
@@ -595,19 +567,16 @@
     b.className = 'badge ' + (on ? 'badge-ok' : 'badge-warn');
     b.classList.toggle('hidden', [3, 4, 6, 7, 8].indexOf(cur) < 0);
   }
-  function collapseAllAccordions() {
-    qsa('#screen7 details.acc').forEach(function (d) { d.open = false; });
-  }
+  function collapseAllAccordions() { qsa('#screen7 details.acc').forEach(function (d) { d.open = false; }); }
   function show(n) {
     cur = n;
+    if (n !== 4) ui.panelOpen = false;
     if (n === 7) collapseAllAccordions();
     qsa('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen' + n); });
     $('appbar').classList.toggle('hidden', n === 0);
     $('backBtn').classList.toggle('hidden', [2, 5, 6, 7, 8].indexOf(n) < 0);
     $('bottomNav').classList.toggle('hidden', [4, 6, 7].indexOf(n) < 0);
-    qsa('#bottomNav [data-go]').forEach(function (b) {
-      b.classList.toggle('active', Number(b.dataset.go) === n);
-    });
+    qsa('#bottomNav [data-go]').forEach(function (b) { b.classList.toggle('active', Number(b.dataset.go) === n); });
     refresh();
     window.scrollTo(0, 0);
   }
@@ -616,7 +585,7 @@
     var key = el ? el.getAttribute('data-title') : '';
     if (cur === 4) {
       var bn = boothNo(S.booth);
-      var wt = (S.ward && S.ward !== 'all') ? ' · ' + T('ward') + ' ' + S.ward : '';
+      var wt = (S.ward !== '' && S.ward != null) ? ' · ' + T('ward') + ' ' + S.ward : '';
       return T('booth') + (bn !== '0' ? ' ' + bn : '') + wt;
     }
     return key ? T(key) : T('appName');
@@ -633,16 +602,6 @@
   }
 
   /* ---------- screen 3: booth & ward ---------- */
-  function wardList() {
-    var seen = {}, out = [];
-    S.voters.forEach(function (v) {
-      if (v.status !== 'Deleted' && (!S.lock || !S.booth || v.booth === S.booth) && v.ward && !seen[v.ward]) {
-        seen[v.ward] = 1;
-        out.push(v.ward);
-      }
-    });
-    return out.sort(function (a, b) { return a - b; });
-  }
   function renderBooth() {
     var sel = $('boothSelect'), booths = boothList();
     sel.innerHTML = booths.length
@@ -651,8 +610,8 @@
     ensureSingleWard();
     var wards = wardList();
     $('wardChips').innerHTML = wards.map(function (w) {
-      return '<button type="button" class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-ward="' + w + '">' +
-        esc(T('ward')) + ' ' + w + '</button>';
+      return '<button type="button" class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-ward="' + esc(w) + '">' +
+        esc(T('ward')) + ' ' + esc(w) + '</button>';
     }).join('');
     $('syncState').textContent = T('synced');
     $('syncState').className = 'badge badge-ok';
@@ -661,72 +620,47 @@
 
   /* ---------- screen 4: smart search with single-ward lock ---------- */
   function ageGroup(a) { return a <= 30 ? 'young' : a <= 50 ? 'middle' : 'senior'; }
-  function hasActiveFilters() {
-    return ui.status !== 'all' || ui.age !== 'all' || ui.gender !== 'all';
-  }
+  function hasActiveFilters() { return ui.status !== 'all' || ui.age !== 'all' || ui.gender !== 'all'; }
   function renderFilterPanel() {
-    var panel = $('searchFilterPanel');
-    var btn = $('filterToggleBtn');
+    var panel = $('searchFilterPanel'), btn = $('filterToggleBtn');
     if (panel) panel.classList.toggle('hidden', !ui.panelOpen);
     if (btn) btn.classList.toggle('has-filter', hasActiveFilters());
-
     var statusOpts = [['all', T('all')], ['pending', 'Pending'], ['voted', 'Voted']];
-    if ($('statusChips')) {
-      $('statusChips').innerHTML = statusOpts.map(function (c) {
-        return '<button type="button" class="chip' + (ui.status === c[0] ? ' active' : '') + '" data-st="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
-      }).join('');
-    }
-
+    if ($('statusChips')) $('statusChips').innerHTML = statusOpts.map(function (c) {
+      return '<button type="button" class="chip' + (ui.draftStatus === c[0] ? ' active' : '') + '" data-st="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+    }).join('');
     var wards = wardList();
-    if ($('wardFilterChips')) {
-      $('wardFilterChips').innerHTML = wards.map(function (w) {
-        return '<button type="button" class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-wf="' + esc(w) + '">' + esc(T('ward') + ' ' + w) + '</button>';
-      }).join('');
-    }
-
+    if ($('wardFilterChips')) $('wardFilterChips').innerHTML = wards.map(function (w) {
+      return '<button type="button" class="chip' + (String(ui.draftWard) === String(w) ? ' active' : '') + '" data-wf="' + esc(w) + '">' + esc(T('ward') + ' ' + w) + '</button>';
+    }).join('');
     var ageOpts = [['all', T('all')], ['young', '18–30'], ['middle', '31–50'], ['senior', '51+']];
-    if ($('ageFilterChips')) {
-      $('ageFilterChips').innerHTML = ageOpts.map(function (c) {
-        return '<button type="button" class="chip' + (ui.age === c[0] ? ' active' : '') + '" data-af="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
-      }).join('');
-    }
-
+    if ($('ageFilterChips')) $('ageFilterChips').innerHTML = ageOpts.map(function (c) {
+      return '<button type="button" class="chip' + (ui.draftAge === c[0] ? ' active' : '') + '" data-af="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+    }).join('');
     var genderOpts = [['all', T('all')], ['M', T('male')], ['F', T('female')], ['O', T('other')]];
-    if ($('genderFilterChips')) {
-      $('genderFilterChips').innerHTML = genderOpts.map(function (c) {
-        return '<button type="button" class="chip' + (ui.gender === c[0] ? ' active' : '') + '" data-gf="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
-      }).join('');
-    }
+    if ($('genderFilterChips')) $('genderFilterChips').innerHTML = genderOpts.map(function (c) {
+      return '<button type="button" class="chip' + (ui.draftGender === c[0] ? ' active' : '') + '" data-gf="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+    }).join('');
   }
-
   function renderQuickWardBar() {
-    var bar = $('quickWardBar');
-    if (!bar) return;
-    var wards = wardList();
-    bar.innerHTML = wards.map(function (w) {
+    var bar = $('quickWardBar'); if (!bar) return;
+    bar.innerHTML = wardList().map(function (w) {
       return '<button type="button" class="chip' + (String(S.ward) === String(w) ? ' active' : '') + '" data-qw="' + esc(w) + '">' +
         esc(T('ward') + ' ' + w) + '</button>';
     }).join('');
   }
-
   function renderSearch() {
     ensureSingleWard();
     renderQuickWardBar();
     renderFilterPanel();
-
-    var all = scoped();
-    var activeWard = String(S.ward);
-    var wardVoters = (activeWard !== 'all')
-      ? all.filter(function (v) { return String(v.ward) === activeWard; })
-      : all;
-
+    var all = scoped(), activeWard = String(S.ward);
+    var wardVoters = (activeWard !== '') ? all.filter(function (v) { return String(v.ward || 0) === activeWard; }) : all;
     var voted = wardVoters.filter(function (v) { return v.status === 'Voted'; });
     var d = { 'Table A': 0, 'Table B': 0, 'Table C': 0 };
     voted.forEach(function (v) { if (d[v.desk] !== undefined) d[v.desk]++; });
     $('stTotal').textContent = num(wardVoters.length);
     $('stVoted').textContent = num(voted.length) + ' (' + pctS(voted.length, wardVoters.length) + ')';
     $('stABC').textContent = d['Table A'] + '/' + d['Table B'] + '/' + d['Table C'];
-
     var q = ui.query.trim().toLowerCase();
     var list = wardVoters.filter(function (v) {
       if (ui.status === 'pending' && v.status !== 'Pending') return false;
@@ -741,10 +675,8 @@
     });
     list.sort(function (a, b) { return a.serial - b.serial; });
     $('listCount').textContent = T('showing') + ' ' + Math.min(list.length, 60) + ' / ' + list.length +
-      (activeWard !== 'all' ? ' (' + T('ward') + ' ' + activeWard + ')' : '');
-    $('voterList').innerHTML = list.length
-      ? list.slice(0, 60).map(voterCard).join('')
-      : '<p class="muted center">' + esc(T('noResult')) + '</p>';
+      (activeWard !== '' ? ' (' + T('ward') + ' ' + activeWard + ')' : '');
+    $('voterList').innerHTML = list.length ? list.slice(0, 60).map(voterCard).join('') : '<p class="muted center">' + esc(T('noResult')) + '</p>';
   }
   function genderLabel(g) { return g === 'M' ? T('male') : g === 'F' ? T('female') : T('other'); }
   function voterCard(v) {
@@ -760,9 +692,7 @@
   /* ---------- screen 5: voter details & slip ---------- */
   function slipText(v) {
     var rel = v.relation === 'पति' ? T('husband') : T('father'), L = [];
-    if (S.slip.showCand && (S.slip.cand || S.slip.post)) {
-      L.push([S.slip.cand, S.slip.post].filter(Boolean).join(' — '));
-    }
+    if (S.slip.showCand && (S.slip.cand || S.slip.post)) L.push([S.slip.cand, S.slip.post].filter(Boolean).join(' — '));
     L.push(T('booth') + ': ' + v.booth);
     L.push(T('ward') + ' ' + v.ward + ' • ' + T('part') + ' ' + v.part + ' • ' + T('serial') + ' ' + v.serial);
     L.push(v.name);
@@ -781,9 +711,7 @@
       '<div class="vmeta">' + esc(rel) + ': ' + esc(v.guardian) + ' • ' + esc(v.age) + ' / ' + esc(genderLabel(v.gender)) + '</div>' +
       '<div class="vmeta">' + esc(T('ward')) + ' ' + esc(v.ward) + ' • ' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(T('part')) + ' ' + esc(v.part) +
       ' • ' + esc(T('house')) + ' ' + esc(v.house) + ' • EPIC ' + esc(v.epic) + '</div>';
-    var candLine = (S.slip.showCand && (S.slip.cand || S.slip.post))
-      ? '<h4>' + esc([S.slip.cand, S.slip.post].filter(Boolean).join(' — ')) + '</h4>'
-      : '';
+    var candLine = (S.slip.showCand && (S.slip.cand || S.slip.post)) ? '<h4>' + esc([S.slip.cand, S.slip.post].filter(Boolean).join(' — ')) + '</h4>' : '';
     $('slipCard').innerHTML =
       candLine +
       '<div>' + esc(T('booth')) + ': ' + esc(v.booth) + '</div>' +
@@ -793,18 +721,14 @@
       '<div>' + esc(v.age) + ' / ' + esc(genderLabel(v.gender)) + '</div>' +
       '<div>EPIC: ' + esc(v.epic) + '</div>' +
       (S.slip.footer ? '<div class="sl-foot">' + esc(S.slip.footer) + '</div>' : '');
-
     var mk = $('vdMark'), un = $('vdUndo');
     if (v.status === 'Voted') { mk.textContent = T('votedOn') + ' • ' + v.desk; mk.disabled = true; }
     else { mk.textContent = T('markVoted'); mk.disabled = false; }
-
     if (canUndo(v)) {
       var left = Math.max(1, Math.ceil((UNDO_MS - (Date.now() - v.votedAt)) / 60000));
       un.textContent = T('undo') + ' (' + left + ' ' + T('undoLeft') + ')';
       un.classList.remove('hidden');
-    } else {
-      un.classList.add('hidden');
-    }
+    } else { un.classList.add('hidden'); }
   }
   function shareCurrent(kind) {
     var v = byId(ui.voterId); if (!v) return;
@@ -816,13 +740,10 @@
       if (navigator.share) navigator.share({ title: T('appName'), text: txt }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast(M('copied')); });
       else openModal({ title: T('appName'), text: txt, readonly: true, ok: null });
-    } else if (kind === 'print') {
-      window.print();
-    } else if (kind === 'bt') {
+    } else if (kind === 'print') window.print();
+    else if (kind === 'bt') {
       if (!navigator.bluetooth) { toast(M('btNo')); return; }
-      navigator.bluetooth.requestDevice({ acceptAllDevices: true }).then(function (d) {
-        toast(M('btOk') + ' ' + (d.name || ''));
-      }).catch(function () {});
+      navigator.bluetooth.requestDevice({ acceptAllDevices: true }).then(function (d) { toast(M('btOk') + ' ' + (d.name || '')); }).catch(function () {});
     }
   }
 
@@ -831,49 +752,25 @@
     return '<div class="hrow"><span>' + esc(label) + '</span><div class="bar"><i style="width:' + Math.min(100, pct(a, b)) + '%"></i></div><span>' + esc(extra) + '</span></div>';
   }
   function applyTurnoutTab() {
-    qsa('#turnoutSubTabs [data-ttab]').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.ttab === turnoutTab);
-    });
-    var map = {
-      summary: 'ttabSummary',
-      gender: 'ttabGender',
-      age: 'ttabAge',
-      ward: 'ttabWard',
-      analytics: 'ttabAnalytics'
-    };
-    Object.keys(map).forEach(function (k) {
-      var el = $(map[k]);
-      if (el) el.classList.toggle('hidden', k !== turnoutTab);
-    });
+    qsa('#turnoutSubTabs [data-ttab]').forEach(function (b) { b.classList.toggle('active', b.dataset.ttab === turnoutTab); });
+    var map = { summary: 'ttabSummary', gender: 'ttabGender', age: 'ttabAge', ward: 'ttabWard', analytics: 'ttabAnalytics' };
+    Object.keys(map).forEach(function (k) { var el = $(map[k]); if (el) el.classList.toggle('hidden', k !== turnoutTab); });
   }
   function renderTurnout() {
     applyTurnoutTab();
-    var all = scoped(), voted = all.filter(function (v) { return v.status === 'Voted'; }), total = all.length, nv = voted.length;
-    var rem = Math.max(0, total - nv);
-    $('tvVoted').textContent = num(nv);
-    $('tvTotal').textContent = num(total);
+    var all = scoped(), voted = all.filter(function (v) { return v.status === 'Voted'; }), total = all.length, nv = voted.length, rem = Math.max(0, total - nv);
+    $('tvVoted').textContent = num(nv); $('tvTotal').textContent = num(total);
     $('tvBar').style.width = Math.min(100, pct(nv, total)) + '%';
     $('tvPct').textContent = pctS(nv, total) + ' ' + T('voted2');
     $('tvRemain').textContent = num(rem) + ' ' + T('remaining');
-    $('tvCardTotal').textContent = num(total);
-    $('tvCardVoted').textContent = num(nv);
-    $('tvCardRemain').textContent = num(rem);
-
+    $('tvCardTotal').textContent = num(total); $('tvCardVoted').textContent = num(nv); $('tvCardRemain').textContent = num(rem);
     var d = { 'Table A': 0, 'Table B': 0, 'Table C': 0 };
     voted.forEach(function (v) { if (d[v.desk] !== undefined) d[v.desk]++; });
-    $('tvA').textContent = d['Table A'];
-    $('tvB').textContent = d['Table B'];
-    $('tvC').textContent = d['Table C'];
-
+    $('tvA').textContent = d['Table A']; $('tvB').textContent = d['Table B']; $('tvC').textContent = d['Table C'];
     var db = $('dupBanner');
-    if (S.lastDup) {
-      db.textContent = 'ALREADY_VOTED: ' + S.lastDup.desk + ' ' + T('dupMsg') + ' — ' + S.lastDup.name;
-      db.classList.remove('hidden');
-    } else {
-      db.classList.add('hidden');
-    }
+    if (S.lastDup) { db.textContent = 'ALREADY_VOTED: ' + S.lastDup.desk + ' ' + T('dupMsg') + ' — ' + S.lastDup.name; db.classList.remove('hidden'); }
+    else { db.classList.add('hidden'); }
     $('pendingSync').textContent = S.queue.length;
-
     var g = { M: [0, 0], F: [0, 0], O: [0, 0] };
     all.forEach(function (v) { g[v.gender][0]++; if (v.status === 'Voted') g[v.gender][1]++; });
     $('genderChart').innerHTML = ['M', 'F', 'O'].filter(function (k) { return g[k][0] > 0 || k !== 'O'; }).map(function (k) {
@@ -882,65 +779,42 @@
     $('genderTurnout').innerHTML = ['M', 'F'].map(function (k) {
       return '<div class="card center"><small>' + esc(genderLabel(k)) + ' ' + esc(T('turnoutWord')) + '</small><b>' + num(g[k][1]) + '</b><small>' + pctS(g[k][1], g[k][0]) + '</small></div>';
     }).join('');
-
     var a = { young: [0, 0], middle: [0, 0], senior: [0, 0] };
     all.forEach(function (v) { var k = ageGroup(v.age); a[k][0]++; if (v.status === 'Voted') a[k][1]++; });
-    $('ageChart').innerHTML = ['young', 'middle', 'senior'].map(function (k) {
-      return barRow(T(k), a[k][1], a[k][0], pctS(a[k][1], a[k][0]));
-    }).join('');
+    $('ageChart').innerHTML = ['young', 'middle', 'senior'].map(function (k) { return barRow(T(k), a[k][1], a[k][0], pctS(a[k][1], a[k][0])); }).join('');
     $('ageCards').innerHTML = ['young', 'middle', 'senior'].map(function (k) {
       return '<div class="card center"><small>' + esc(T(k)) + '</small><b>' + num(a[k][0]) + '</b><small>' + num(a[k][1]) + ' ' + esc(T('votesWord')) + ' · ' + pctS(a[k][1], a[k][0]) + '</small></div>';
     }).join('');
-
     var w = {};
     all.forEach(function (v) { var k = v.ward || 0; w[k] = w[k] || [0, 0]; w[k][0]++; if (v.status === 'Voted') w[k][1]++; });
     var keys = Object.keys(w).sort(function (x, y) { return x - y; });
     $('wardTable').innerHTML =
       '<tr><th>' + esc(T('wName')) + '</th><th>' + esc(T('wTotal')) + '</th><th>' + esc(T('wVotes')) + '</th><th>' + esc(T('wPct')) + '</th></tr>' +
-      keys.map(function (k) {
-        return '<tr><td>' + esc(T('ward')) + ' ' + (k === '0' ? '—' : k) + '</td><td>' + num(w[k][0]) + '</td><td>' + num(w[k][1]) + '</td><td>' + pctS(w[k][1], w[k][0]) + '</td></tr>';
-      }).join('') +
+      keys.map(function (k) { return '<tr><td>' + esc(T('ward')) + ' ' + (k === '0' ? '—' : k) + '</td><td>' + num(w[k][0]) + '</td><td>' + num(w[k][1]) + '</td><td>' + pctS(w[k][1], w[k][0]) + '</td></tr>'; }).join('') +
       '<tr><th>' + esc(T('total')) + '</th><th>' + num(total) + '</th><th>' + num(nv) + '</th><th>' + pctS(nv, total) + '</th></tr>';
-
-    var scopeIds = {};
-    all.forEach(function (v) { scopeIds[v.id] = v; });
+    var scopeIds = {}; all.forEach(function (v) { scopeIds[v.id] = v; });
     var rec = S.logs.filter(function (l) { return scopeIds[l.id]; }).sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); }).slice(0, 8);
-    $('recentList').innerHTML = rec.length
-      ? rec.map(function (l) {
-          var v = scopeIds[l.id];
-          return '<div class="recent"><div><b>' + esc(v.name) + '</b><div class="vmeta">W' + esc(v.ward) + ' • ' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(l.desk) + '</div></div><div>' + timeS(l.ts) +
-            (canUndo(v) ? '<br><button type="button" data-undo="' + esc(v.id) + '">Undo</button>' : '') + '</div></div>';
-        }).join('')
-      : '<p class="muted center">' + esc(T('noEntries')) + '</p>';
-
+    $('recentList').innerHTML = rec.length ? rec.map(function (l) {
+      var v = scopeIds[l.id];
+      return '<div class="recent"><div><b>' + esc(v.name) + '</b><div class="vmeta">W' + esc(v.ward) + ' • ' + esc(T('serial')) + ' ' + esc(v.serial) + ' • ' + esc(l.desk) + '</div></div><div>' + timeS(l.ts) +
+        (canUndo(v) ? '<br><button type="button" data-undo="' + esc(v.id) + '">Undo</button>' : '') + '</div></div>';
+    }).join('') : '<p class="muted center">' + esc(T('noEntries')) + '</p>';
     var slots = [['07–09', 0], ['09–11', 0], ['11–13', 0], ['13–15', 0], ['15–18', 0]];
     S.logs.forEach(function (l) {
       if (!scopeIds[l.id] || !l.ts) return;
       var hr = new Date(l.ts).getHours();
-      if (hr < 9) slots[0][1]++;
-      else if (hr < 11) slots[1][1]++;
-      else if (hr < 13) slots[2][1]++;
-      else if (hr < 15) slots[3][1]++;
-      else slots[4][1]++;
+      if (hr < 9) slots[0][1]++; else if (hr < 11) slots[1][1]++; else if (hr < 13) slots[2][1]++; else if (hr < 15) slots[3][1]++; else slots[4][1]++;
     });
     var maxSlot = Math.max(1, Math.max.apply(null, slots.map(function (s) { return s[1]; })));
-    $('timeTrendBars').innerHTML = slots.map(function (s) {
-      return barRow(s[0], s[1], maxSlot, num(s[1]) + ' ' + T('votesWord'));
-    }).join('');
+    $('timeTrendBars').innerHTML = slots.map(function (s) { return barRow(s[0], s[1], maxSlot, num(s[1]) + ' ' + T('votesWord')); }).join('');
     $('peakTimeBanner').textContent = T('peakTimeText') + ' · ' + num(slots[1][1]) + ' ' + T('votesWord');
-    $('prevCompareBox').innerHTML =
-      barRow(T('currLabel'), nv, total, pctS(nv, total)) +
-      '<p class="muted">' + esc(T('prevLabel')) + ': ' + esc(T('noResult')) + '</p>';
+    $('prevCompareBox').innerHTML = barRow(T('currLabel'), nv, total, pctS(nv, total)) + '<p class="muted">' + esc(T('prevLabel')) + ': ' + esc(T('noResult')) + '</p>';
   }
 
   /* ---------- sync & sheet loader ---------- */
   function syncNow() {
     if (!isOnline()) { toast(M('offlineQ')); return; }
-    S.queue = [];
-    S.lastSync = Date.now();
-    save();
-    toast(M('synced'));
-    refresh();
+    S.queue = []; S.lastSync = Date.now(); save(); toast(M('synced')); refresh();
   }
   function roomCode() {
     var b = boothNo(S.booth);
@@ -953,10 +827,11 @@
       var v = byId(l.id);
       return v && boothNo(v.booth) === b ? [l.id, l.desk, l.ts] : null;
     }).filter(Boolean);
-    return 'BOOTHMITRA:' + JSON.stringify({ b: b, t: ticks });
+    return 'BOOTHMITRA:' + JSON.stringify({ b: b, d: S.desk, t: ticks });
   }
   function importTicks(text) {
     var m = String(text).match(/BOOTHMITRA:(\{[\s\S]*\})/), added = 0, dup = 0;
+    var byDesk = {};
     if (!m) { toast(M('loadErr')); return; }
     var o;
     try { o = JSON.parse(m[1]); } catch (e) { toast(M('loadErr')); return; }
@@ -964,21 +839,21 @@
     (o.t || []).forEach(function (t) {
       var v = byId(t[0]); if (!v) return;
       if (v.status === 'Voted') { dup++; return; }
-      v.status = 'Voted';
-      v.desk = t[1];
-      v.votedAt = t[2] || Date.now();
+      var dk = t[1] || o.d || 'Table A';
+      v.status = 'Voted'; v.desk = dk; v.votedAt = t[2] || Date.now();
       S.logs.push({ id: v.id, desk: v.desk, ts: v.votedAt, agent: '' });
+      byDesk[dk] = (byDesk[dk] || 0) + 1;
       added++;
     });
     save();
-    toast(M('imported') + ' +' + added + ' (' + dup + ' dup)');
+    var deskSummary = Object.keys(byDesk).map(function (k) { return k + ': +' + byDesk[k]; }).join(', ');
+    toast(M('imported') + ' +' + added + (deskSummary ? ' (' + deskSummary + ')' : '') + ' · ' + dup + ' dup');
     refresh();
   }
   function loadFromSheetUrl(url) {
     var clean = String(url || '').trim();
     if (!clean) { toast(T('bad')); return; }
-    S.sheetUrl = clean;
-    save();
+    S.sheetUrl = clean; save();
     var fetchUrl = clean + (clean.indexOf('?') >= 0 ? '&' : '?') + '_cb=' + Date.now();
     fetch(fetchUrl, { cache: 'no-store' }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -986,40 +861,29 @@
     }).then(function (csvText) {
       var rows = votersFromCSV(csvText);
       if (!rows.length) { toast(M('loadErr')); return; }
-      setVoters(rows);
-      S.lastSync = Date.now();
-      save();
-      toast(M('loaded') + ' ' + rows.length);
-      refresh();
-    }).catch(function () {
-      toast(M('loadErr'));
-    });
+      setVoters(rows); S.lastSync = Date.now(); save();
+      toast(M('loaded') + ' ' + rows.length); refresh();
+    }).catch(function () { toast(M('loadErr')); });
   }
 
-  /* ---------- screen 7: settings ---------- */
+  /* ---------- screen 7: settings (no Voter Slip, no Voter Data Source) ---------- */
   function renderSettings() {
-    var s = S.slip;
     $('setLarge').checked = !!S.large;
-    $('setCand').value = s.cand;
-    $('setPost').value = s.post;
-    $('setFooter').value = s.footer;
-    $('setShowCand').checked = !!s.showCand;
-    $('setHelpline').value = s.helpline;
-    $('callHelpline').href = s.helpline ? 'tel:' + s.helpline.replace(/[^\d+]/g, '') : '#';
     $('setLock').checked = !!S.lock;
     $('setOffline').checked = !!S.forceOffline;
     $('setUndo').checked = !!S.undoOn;
-    $('sheetUrl').value = S.sheetUrl || '';
-    qsa('#setConn [data-conn]').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.conn === S.conn);
-    });
+    qsa('#setConn [data-conn]').forEach(function (b) { b.classList.toggle('active', b.dataset.conn === S.conn); });
     var bn = boothNo(S.booth);
     $('isoBanner').textContent = S.lock ? T('locked') + ' ' + bn + ' • ' + T('isolate').split('(')[0] : T('isolate');
     $('roomCode').textContent = S.booth ? roomCode() : '—';
-    $('devices').textContent = S.desk + ' (✓)';
+    var d = { 'Table A': 0, 'Table B': 0, 'Table C': 0 };
+    scoped().forEach(function (v) { if (v.status === 'Voted' && d[v.desk] !== undefined) d[v.desk]++; });
+    $('devices').textContent = 'A: ' + d['Table A'] + ' | B: ' + d['Table B'] + ' | C: ' + d['Table C'];
     $('queueCount').textContent = S.queue.length + ' pending';
     $('lastSync').textContent = S.lastSync ? timeS(S.lastSync) : '—';
-    $('dataInfo').textContent = num(S.voters.length) + ' ' + T('voterRecords');
+    if ($('syncDeskStats')) {
+      $('syncDeskStats').textContent = S.desk + ' से जुड़े कुल वोट — Table A: ' + d['Table A'] + ', Table B: ' + d['Table B'] + ', Table C: ' + d['Table C'];
+    }
   }
 
   /* ---------- screen 8: admin section ---------- */
@@ -1031,26 +895,23 @@
       readonly: false,
       ok: T('login'),
       onOk: function (val) {
-        if (String(val || '').trim() === String(S.adminPin || '1234')) {
-          show(8);
-        } else {
-          toast(M('adminBadPin'));
-        }
+        if (String(val || '').trim() === String(S.adminPin || '1234')) show(8);
+        else toast(M('adminBadPin'));
       }
     });
   }
   function renderAdmin() {
     var total = S.voters.filter(function (v) { return v.status !== 'Deleted'; }).length;
     var voted = S.voters.filter(function (v) { return v.status === 'Voted'; }).length;
-    $('admTotal').textContent = num(total);
-    $('admVoted').textContent = num(voted);
-    $('admReqCount').textContent = num(S.requests.length);
+    $('admTotal').textContent = num(total); $('admVoted').textContent = num(voted); $('admReqCount').textContent = num(S.requests.length);
     $('admSheetUrl').value = S.sheetUrl || '';
     $('admDataMeta').textContent = num(total) + ' ' + T('voterRecords') + ' · ' + T('lastSync') + ': ' + (S.lastSync ? timeS(S.lastSync) : '—');
-    $('admCand').value = S.slip.cand || '';
-    $('admPost').value = S.slip.post || '';
-    $('admFooter').value = S.slip.footer || '';
-
+    $('admCand').value = S.slip.cand || ''; $('admPost').value = S.slip.post || ''; $('admFooter').value = S.slip.footer || '';
+    if ($('setShowCand')) $('setShowCand').checked = !!S.slip.showCand;
+    if ($('setHelpline')) {
+      $('setHelpline').value = S.slip.helpline || '';
+      $('callHelpline').href = S.slip.helpline ? 'tel:' + S.slip.helpline.replace(/[^\d+]/g, '') : '#';
+    }
     var listEl = $('admReqList');
     if (!S.requests.length) {
       listEl.innerHTML = '<p class="muted">' + esc(T('adminNoReq')) + '</p>';
@@ -1072,15 +933,147 @@
   /* ---------- events & boot ---------- */
   function bindEvents() {
     if ($('backBtn')) $('backBtn').addEventListener('click', function () {
-      if (cur === 5) show(4);
-      else if (cur === 2) show(1);
-      else if (cur === 8) show(S.session ? 7 : 1);
-      else show(4);
+      if (cur === 5) show(4); else if (cur === 2) show(1); else if (cur === 8) show(S.session ? 7 : 1); else show(4);
+    });
+    qsa('#bottomNav [data-go]').forEach(function (b) { b.addEventListener('click', function () { show(Number(b.dataset.go)); }); });
+    qsa('#turnoutSubTabs [data-ttab]').forEach(function (b) { b.addEventListener('click', function () { turnoutTab = b.dataset.ttab; renderTurnout(); }); });
+    qsa('.lang-btn, #setLang [data-lang]').forEach(function (b) { b.addEventListener('click', function () { S.lang = b.dataset.lang; save(); applyI18n(); refresh(); }); });
+    if ($('themeToggleBtn')) $('themeToggleBtn').addEventListener('click', openThemeModal);
+    if ($('openThemeFromSettingsBtn')) $('openThemeFromSettingsBtn').addEventListener('click', openThemeModal);
+    if ($('themeModalCloseTop')) $('themeModalCloseTop').addEventListener('click', closeThemeModal);
+    if ($('themeModalDone')) $('themeModalDone').addEventListener('click', closeThemeModal);
+    if ($('themeModal')) $('themeModal').addEventListener('click', function (e) { if (e.target === $('themeModal')) closeThemeModal(); });
+    qsa('#modeRow [data-mode]').forEach(function (b) { b.addEventListener('click', function () { S.theme.mode = b.dataset.mode; save(); applyTheme(); }); });
+    qsa('#familyRow [data-family]').forEach(function (b) { b.addEventListener('click', function () { S.theme.family = b.dataset.family; save(); applyTheme(); }); });
+
+    if ($('loginForm')) $('loginForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var mob = ($('loginMobile').value || '').trim(), em = ($('loginEmail').value || '').trim();
+      var okMob = /^\d{10}$/.test(mob), okEm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
+      if (!okMob && !okEm) { toast(M('loginErr')); return; }
+      S.session = { mode: 'agent', contact: okMob ? mob : em, at: Date.now() };
+      S.agent = okMob ? mob : em; save(); show(3);
+    });
+    if ($('demoBtn')) $('demoBtn').addEventListener('click', function () { S.session = { mode: 'demo', at: Date.now() }; save(); show(4); });
+    if ($('goReg')) $('goReg').addEventListener('click', function (e) { e.preventDefault(); show(2); });
+    if ($('openAdminLoginBtn')) $('openAdminLoginBtn').addEventListener('click', promptAdminAccess);
+    if ($('openAdminSettingsBtn')) $('openAdminSettingsBtn').addEventListener('click', promptAdminAccess);
+
+    if ($('regForm')) $('regForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = ($('regName').value || '').trim(), mob = ($('regMobile').value || '').trim(), em = ($('regEmail').value || '').trim();
+      var ref = ($('regRef').value || '').trim(), cand = ($('regCand').value || '').trim(), post = ($('regPost').value || '').trim();
+      var booth = ($('regBooth').value || '').trim(), ward = ($('regWard').value || '').trim(), desk = ($('regDesk').value || 'Table A').trim();
+      if (!name || !/^\d{10}$/.test(mob) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || !ref || !cand || !post || !booth || !ward) { toast(M('regErr')); return; }
+      S.requests.push({ id: 'REQ-' + Date.now(), date: new Date().toISOString().slice(0, 10), name: name, mobile: mob, email: em, ref: ref, cand: cand, post: post, booth: booth, ward: ward, desk: desk, status: 'Pending' });
+      S.desk = desk; S.agent = name; save();
+      $('regStatus').textContent = 'Pending'; $('regStatus').className = 'badge badge-warn'; toast(M('regOk'));
     });
 
-    qsa('#bottomNav [data-go]').forEach(function (b) {
-      b.addEventListener('click', function () { show(Number(b.dataset.go)); });
+    if ($('boothSelect')) $('boothSelect').addEventListener('change', function () { S.booth = this.value; S.ward = ''; ensureSingleWard(); syncDraftFromActive(); save(); renderBooth(); });
+    if ($('wardChips')) $('wardChips').addEventListener('click', function (e) { var btn = e.target.closest('[data-ward]'); if (!btn) return; S.ward = String(btn.dataset.ward); syncDraftFromActive(); save(); renderBooth(); });
+    if ($('quickWardBar')) $('quickWardBar').addEventListener('click', function (e) { var btn = e.target.closest('[data-qw]'); if (!btn) return; S.ward = String(btn.dataset.qw); syncDraftFromActive(); save(); $('barTitle').textContent = barTitle(); renderSearch(); });
+    if ($('openSearchBtn')) $('openSearchBtn').addEventListener('click', function () { show(4); });
+    if ($('searchInput')) $('searchInput').addEventListener('input', function () { ui.query = this.value || ''; renderSearch(); });
+
+    if ($('filterToggleBtn')) $('filterToggleBtn').addEventListener('click', function (e) { e.stopPropagation(); ui.panelOpen = !ui.panelOpen; if (ui.panelOpen) syncDraftFromActive(); renderFilterPanel(); });
+    if ($('searchFilterPanel')) $('searchFilterPanel').addEventListener('click', function (e) { e.stopPropagation(); });
+    document.addEventListener('click', function () { if (ui.panelOpen) { ui.panelOpen = false; renderFilterPanel(); } });
+    if ($('clearFiltersBtn')) $('clearFiltersBtn').addEventListener('click', function () { ui.draftStatus = 'all'; ui.draftAge = 'all'; ui.draftGender = 'all'; renderFilterPanel(); });
+    if ($('applyFiltersBtn')) $('applyFiltersBtn').addEventListener('click', function () {
+      if (ui.draftWard !== '') { S.ward = String(ui.draftWard); save(); }
+      ui.status = ui.draftStatus; ui.age = ui.draftAge; ui.gender = ui.draftGender; ui.panelOpen = false;
+      $('barTitle').textContent = barTitle(); renderSearch();
+    });
+    if ($('statusChips')) $('statusChips').addEventListener('click', function (e) { var btn = e.target.closest('[data-st]'); if (!btn) return; ui.draftStatus = btn.dataset.st; renderFilterPanel(); });
+    if ($('wardFilterChips')) $('wardFilterChips').addEventListener('click', function (e) { var btn = e.target.closest('[data-wf]'); if (!btn) return; ui.draftWard = String(btn.dataset.wf); renderFilterPanel(); });
+    if ($('ageFilterChips')) $('ageFilterChips').addEventListener('click', function (e) { var btn = e.target.closest('[data-af]'); if (!btn) return; ui.draftAge = btn.dataset.af; renderFilterPanel(); });
+    if ($('genderFilterChips')) $('genderFilterChips').addEventListener('click', function (e) { var btn = e.target.closest('[data-gf]'); if (!btn) return; ui.draftGender = btn.dataset.gf; renderFilterPanel(); });
+
+    if ($('voterList')) $('voterList').addEventListener('click', function (e) {
+      var mk = e.target.closest('[data-mark]'); if (mk) { e.stopPropagation(); mark(mk.dataset.mark); return; }
+      var card = e.target.closest('[data-open]'); if (card) { ui.voterId = card.dataset.open; show(5); }
+    });
+    if ($('vdMark')) $('vdMark').addEventListener('click', function () { if (ui.voterId) mark(ui.voterId); });
+    if ($('vdUndo')) $('vdUndo').addEventListener('click', function () { if (ui.voterId) undo(ui.voterId); });
+    qsa('[data-share]').forEach(function (b) { b.addEventListener('click', function () { shareCurrent(b.dataset.share); }); });
+    if ($('syncTurnoutBtn')) $('syncTurnoutBtn').addEventListener('click', syncNow);
+    if ($('syncNowBtn')) $('syncNowBtn').addEventListener('click', syncNow);
+    if ($('recentList')) $('recentList').addEventListener('click', function (e) { var ub = e.target.closest('[data-undo]'); if (!ub) return; undo(ub.dataset.undo); });
+
+    if ($('setLarge')) $('setLarge').addEventListener('change', function () { S.large = this.checked; save(); applyTheme(); });
+    if ($('setShowCand')) $('setShowCand').addEventListener('change', function () { S.slip.showCand = this.checked; save(); });
+    if ($('setHelpline')) $('setHelpline').addEventListener('input', function () {
+      S.slip.helpline = this.value; save();
+      $('callHelpline').href = S.slip.helpline ? 'tel:' + S.slip.helpline.replace(/[^\d+]/g, '') : '#';
+    });
+    qsa('#setConn [data-conn]').forEach(function (b) { b.addEventListener('click', function () { S.conn = b.dataset.conn; save(); renderSettings(); }); });
+    if ($('showRoomBtn')) $('showRoomBtn').addEventListener('click', function () {
+      var code = S.booth ? roomCode() : '—';
+      openModal({ title: T('roomCode'), body: '<p>' + esc(M('connInfo')) + '</p><p><b>' + esc(code) + '</b></p>', ok: null });
+    });
+    if ($('connectRoomBtn')) $('connectRoomBtn').addEventListener('click', function () {
+      var code = S.booth ? roomCode() : '—'; S.lastSync = Date.now(); save(); renderSettings(); toast(M('connInfo') + ' ' + code);
+    });
+    if ($('setLock')) $('setLock').addEventListener('change', function () { S.lock = this.checked; save(); renderSettings(); });
+    if ($('setOffline')) $('setOffline').addEventListener('change', function () { S.forceOffline = this.checked; save(); setBadge(); renderSettings(); });
+    if ($('setUndo')) $('setUndo').addEventListener('change', function () { S.undoOn = this.checked; save(); });
+    if ($('exportWaBtn')) $('exportWaBtn').addEventListener('click', function () { openModal({ title: T('exportWa'), text: exportTicks(), readonly: true, ok: null }); });
+    if ($('importWaBtn')) $('importWaBtn').addEventListener('click', function () {
+      openModal({ title: T('importWa'), body: '<p>' + esc(T('importWa')) + '</p>', text: '', readonly: false, ok: T('connect'), onOk: function (val) { importTicks(val); } });
     });
 
-    qsa('#turnoutSubTabs [data-ttab]').forEach(function (b) {
-      
+    /* Admin actions */
+    if ($('admReloadSheetBtn')) $('admReloadSheetBtn').addEventListener('click', function () { loadFromSheetUrl($('admSheetUrl').value); });
+    if ($('admExportCsvBtn')) $('admExportCsvBtn').addEventListener('click', exportVotersCSV);
+    if ($('csvInput')) $('csvInput').addEventListener('change', function () {
+      var file = this.files && this.files[0]; if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var rows = votersFromCSV(reader.result);
+        if (!rows.length) { toast(M('loadErr')); return; }
+        setVoters(rows); toast(M('loaded') + ' ' + rows.length); refresh();
+      };
+      reader.readAsText(file, 'UTF-8'); this.value = '';
+    });
+    if ($('admReqList')) $('admReqList').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-req-act]'); if (!btn) return;
+      var idx = Number(btn.dataset.reqIdx);
+      if (S.requests[idx]) { S.requests[idx].status = btn.dataset.reqAct; save(); renderAdmin(); toast(M('saved')); }
+    });
+    if ($('admSaveSlipBtn')) $('admSaveSlipBtn').addEventListener('click', function () {
+      S.slip.cand = ($('admCand').value || '').trim();
+      S.slip.post = ($('admPost').value || '').trim();
+      S.slip.footer = ($('admFooter').value || '').trim();
+      save(); toast(M('saved'));
+    });
+    if ($('admSavePinBtn')) $('admSavePinBtn').addEventListener('click', function () {
+      var p = ($('admNewPin').value || '').trim();
+      if (!/^\d{4}$/.test(p)) { toast(M('adminPinFormat')); return; }
+      S.adminPin = p; $('admNewPin').value = ''; save(); toast(M('adminPinSaved'));
+    });
+    if ($('admOpenSearchBtn')) $('admOpenSearchBtn').addEventListener('click', function () { if (!S.session) S.session = { mode: 'admin', at: Date.now() }; save(); show(4); });
+    if ($('admResetBtn')) $('admResetBtn').addEventListener('click', function () { $('resetBtn').click(); });
+
+    if ($('logoutBtn')) $('logoutBtn').addEventListener('click', function () { S.session = null; save(); show(1); });
+    if ($('resetBtn')) $('resetBtn').addEventListener('click', function () {
+      openModal({ title: T('reset'), body: '<p>' + esc(M('confirmReset')) + '</p>', ok: T('reset'), onOk: function () {
+        localStorage.removeItem(KEY); S = defaults(); save(); applyTheme(); applyI18n(); show(1);
+      }});
+    });
+    if ($('modalClose')) $('modalClose').addEventListener('click', closeModal);
+    if ($('modalOk')) $('modalOk').addEventListener('click', function () { var fn = modalOk, val = $('modalText').value; closeModal(); if (fn) fn(val); });
+    window.addEventListener('online', setBadge);
+    window.addEventListener('offline', setBadge);
+  }
+
+  /* ---------- init ---------- */
+  load(); applyTheme(); applyI18n(); bindEvents();
+  show(0);
+  if (!S.voters.length && S.sheetUrl && isOnline()) loadFromSheetUrl(S.sheetUrl);
+  setTimeout(function () {
+    if (S.session && (S.session.mode === 'demo' || S.session.mode === 'admin')) show(4);
+    else if (S.session) show(3);
+    else show(1);
+  }, 900);
+})();
