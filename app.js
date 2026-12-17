@@ -1,6 +1,22 @@
-/* Booth Mitra — app logic. Pure vanilla JS, no build step. Data lives in localStorage. */
+/* Booth Mitra — app logic. Pure vanilla JS, no build step. Data lives in localStorage + Firebase Realtime DB. */
 (function () {
   'use strict';
+
+  /* ---------- Firebase Realtime Sync Config ---------- */
+  var FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyDg0f8wARuwO_UW8n2pBJsNFozjsUwwwVI',
+    authDomain: 'booth-mitra-d5157.firebaseapp.com',
+    databaseURL: 'https://booth-mitra-d5157-default-rtdb.firebaseio.com',
+    projectId: 'booth-mitra-d5157',
+    storageBucket: 'booth-mitra-d5157.firebasestorage.app',
+    messagingSenderId: '937366660921',
+    appId: '1:937366660921:web:143e7ecac339b2d5b1aae8',
+    measurementId: 'G-6DHMHMBCGK'
+  };
+  var boothDb = null;
+  var activeRoomRef = null;
+  var listeningRoomCode = '';
+  var applyingRemote = false;
 
   /* ---------- helpers ---------- */
   var KEY = 'boothMitra.v1';
@@ -200,7 +216,7 @@
     loadErr: ['डेटा लोड नहीं हो सका', 'Could not load data'],
     imported: ['इम्पोर्ट पूरा:', 'Import done:'],
     isoBlock: ['दूसरे बूथ का डेटा आइसोलेशन के कारण रोका गया', 'Other-booth data blocked by isolation'],
-    connInfo: ['असली क्लाउड सिंक के लिए Firebase/Apps Script जोड़ें। रूम कोड:', 'Add Firebase/Apps Script for live sync. Room code:'],
+    connInfo: ['Firebase रूम कनेक्टेड। रूम कोड:', 'Firebase room connected. Room code:'],
     confirmReset: ['सारा लोकल डेटा मिट जाएगा। जारी रखें?', 'All local data will be erased. Continue?'],
     copied: ['कॉपी हुआ', 'Copied'],
     adminBadPin: ['गलत एडमिन PIN', 'Incorrect Admin PIN'],
@@ -292,6 +308,110 @@
     if (!p) return k;
     return S.lang === 'en' ? p[1] : p[0];
   };
+
+  /* ---------- Firebase Realtime Database Sync ---------- */
+  function initBoothFirebase() {
+    try {
+      if (!window.firebase) return null;
+      if (!firebase.apps || !firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      if (!boothDb && firebase.database) {
+        boothDb = firebase.database();
+      }
+      return boothDb;
+    } catch (e) {
+      return null;
+    }
+  }
+  function safeRoomKey(code) {
+    return String(code || 'DEFAULT').trim().toUpperCase().replace(/[.#$[\]/]/g, '_') || 'DEFAULT';
+  }
+  function safeVoterKey(id) {
+    return String(id || '').trim().replace(/[.#$[\]/]/g, '_');
+  }
+  function currentRoomCode() {
+    if (!S.booth) return '';
+    var b = boothNo(S.booth);
+    if (!S.rooms[b]) { S.rooms[b] = String(1000 + Math.floor(Math.random() * 9000)); save(); }
+    return 'B' + b + '-' + S.rooms[b];
+  }
+  function pushVoteRecord(item) {
+    if (!item || !item.id || !isOnline()) return;
+    var db = initBoothFirebase();
+    if (!db) return;
+    var rk = safeRoomKey(item.room || currentRoomCode() || ('B' + (item.b || boothNo(S.booth) || '0')));
+    var vk = safeVoterKey(item.id);
+    if (!rk || !vk) return;
+    db.ref('rooms/' + rk + '/votes/' + vk).set({
+      id: item.id,
+      status: item.status || 'Voted',
+      desk: item.desk || S.desk || 'Table A',
+      ts: item.ts || Date.now(),
+      agent: item.agent || S.agent || ''
+    }).then(function () {
+      S.lastSync = Date.now();
+      save();
+      if ($('lastSync')) $('lastSync').textContent = timeS(S.lastSync);
+    }).catch(function () {});
+  }
+  function applyRemoteVotesMap(remoteVotes) {
+    if (!remoteVotes || typeof remoteVotes !== 'object' || !S.voters.length) return;
+    var changed = false;
+    applyingRemote = true;
+    try {
+      Object.keys(remoteVotes).forEach(function (vk) {
+        var rec = remoteVotes[vk];
+        if (!rec || !rec.id) return;
+        var v = byId(rec.id);
+        if (!v) return;
+        if (rec.status === 'Voted') {
+          var ts = Number(rec.ts) || Date.now();
+          var dk = rec.desk || 'Table A';
+          if (v.status !== 'Voted' || v.desk !== dk || (v.votedAt || 0) < ts) {
+            v.status = 'Voted';
+            v.desk = dk;
+            v.votedAt = ts;
+            changed = true;
+          }
+        } else if (rec.status === 'Pending') {
+          var pendingTs = Number(rec.ts) || 0;
+          if (v.status === 'Voted' && pendingTs >= (v.votedAt || 0)) {
+            v.status = 'Pending';
+            v.desk = '';
+            v.votedAt = null;
+            changed = true;
+          }
+        }
+      });
+      if (changed) {
+        rebuildLogs();
+        S.lastSync = Date.now();
+        save();
+        refresh();
+      }
+    } finally {
+      applyingRemote = false;
+    }
+  }
+  function bindRoomListener() {
+    var code = currentRoomCode();
+    if (!code || !isOnline()) return;
+    var db = initBoothFirebase();
+    if (!db) return;
+    var rk = safeRoomKey(code);
+    if (listeningRoomCode === rk && activeRoomRef) return;
+    if (activeRoomRef) {
+      try { activeRoomRef.off(); } catch (e) {}
+      activeRoomRef = null;
+    }
+    listeningRoomCode = rk;
+    activeRoomRef = db.ref('rooms/' + rk + '/votes');
+    activeRoomRef.on('value', function (snap) {
+      var val = snap.val();
+      if (val) applyRemoteVotesMap(val);
+    });
+  }
 
   /* ---------- data model ---------- */
   var HEADER_MAP = {
@@ -392,6 +512,7 @@
     syncDraftFromActive();
     if (!keepLogs) rebuildLogs();
     save();
+    bindRoomListener();
   }
   function boothList() {
     var seen = {}, out = [];
@@ -477,8 +598,22 @@
 
   /* ---------- voting actions ---------- */
   function pushTick(type, v) {
-    if (isOnline()) { S.lastSync = Date.now(); return; }
-    S.queue.push({ type: type, id: v.id, desk: S.desk, ts: Date.now(), b: boothNo(v.booth) });
+    if (applyingRemote) return;
+    var entry = {
+      type: type,
+      status: type === 'mark' ? 'Voted' : 'Pending',
+      id: v.id,
+      desk: type === 'mark' ? (v.desk || S.desk) : '',
+      ts: type === 'mark' ? (v.votedAt || Date.now()) : Date.now(),
+      b: boothNo(v.booth),
+      room: currentRoomCode()
+    };
+    if (isOnline()) {
+      S.lastSync = Date.now();
+      pushVoteRecord(entry);
+      return;
+    }
+    S.queue.push(entry);
   }
   function mark(id) {
     var v = byId(id); if (!v) return;
@@ -566,6 +701,7 @@
     b.textContent = on ? T('online') : T('offline');
     b.className = 'badge ' + (on ? 'badge-ok' : 'badge-warn');
     b.classList.toggle('hidden', [3, 4, 6, 7, 8].indexOf(cur) < 0);
+    if (on) bindRoomListener();
   }
   function collapseAllAccordions() { qsa('#screen7 details.acc').forEach(function (d) { d.open = false; }); }
   function show(n) {
@@ -814,12 +950,32 @@
   /* ---------- sync & sheet loader ---------- */
   function syncNow() {
     if (!isOnline()) { toast(M('offlineQ')); return; }
+    var db = initBoothFirebase();
+    var code = currentRoomCode();
+    if (db && code) {
+      var rk = safeRoomKey(code);
+      if (S.queue.length) {
+        S.queue.forEach(function (item) { pushVoteRecord(item); });
+        S.queue = [];
+      }
+      db.ref('rooms/' + rk + '/votes').once('value').then(function (snap) {
+        if (snap.val()) applyRemoteVotesMap(snap.val());
+        S.lastSync = Date.now();
+        save();
+        toast(M('synced'));
+        refresh();
+      }).catch(function () {
+        S.lastSync = Date.now();
+        save();
+        toast(M('synced'));
+        refresh();
+      });
+      return;
+    }
     S.queue = []; S.lastSync = Date.now(); save(); toast(M('synced')); refresh();
   }
   function roomCode() {
-    var b = boothNo(S.booth);
-    if (!S.rooms[b]) { S.rooms[b] = String(1000 + Math.floor(Math.random() * 9000)); save(); }
-    return 'B' + b + '-' + S.rooms[b];
+    return currentRoomCode();
   }
   function exportTicks() {
     var b = boothNo(S.booth);
@@ -842,6 +998,7 @@
       var dk = t[1] || o.d || 'Table A';
       v.status = 'Voted'; v.desk = dk; v.votedAt = t[2] || Date.now();
       S.logs.push({ id: v.id, desk: v.desk, ts: v.votedAt, agent: '' });
+      pushVoteRecord({ id: v.id, status: 'Voted', desk: v.desk, ts: v.votedAt, b: boothNo(v.booth) });
       byDesk[dk] = (byDesk[dk] || 0) + 1;
       added++;
     });
@@ -970,7 +1127,7 @@
       $('regStatus').textContent = 'Pending'; $('regStatus').className = 'badge badge-warn'; toast(M('regOk'));
     });
 
-    if ($('boothSelect')) $('boothSelect').addEventListener('change', function () { S.booth = this.value; S.ward = ''; ensureSingleWard(); syncDraftFromActive(); save(); renderBooth(); });
+    if ($('boothSelect')) $('boothSelect').addEventListener('change', function () { S.booth = this.value; S.ward = ''; ensureSingleWard(); syncDraftFromActive(); save(); bindRoomListener(); renderBooth(); });
     if ($('wardChips')) $('wardChips').addEventListener('click', function (e) { var btn = e.target.closest('[data-ward]'); if (!btn) return; S.ward = String(btn.dataset.ward); syncDraftFromActive(); save(); renderBooth(); });
     if ($('quickWardBar')) $('quickWardBar').addEventListener('click', function (e) { var btn = e.target.closest('[data-qw]'); if (!btn) return; S.ward = String(btn.dataset.qw); syncDraftFromActive(); save(); $('barTitle').textContent = barTitle(); renderSearch(); });
     if ($('openSearchBtn')) $('openSearchBtn').addEventListener('click', function () { show(4); });
@@ -1013,10 +1170,16 @@
       openModal({ title: T('roomCode'), body: '<p>' + esc(M('connInfo')) + '</p><p><b>' + esc(code) + '</b></p>', ok: null });
     });
     if ($('connectRoomBtn')) $('connectRoomBtn').addEventListener('click', function () {
-      var code = S.booth ? roomCode() : '—'; S.lastSync = Date.now(); save(); renderSettings(); toast(M('connInfo') + ' ' + code);
+      var code = S.booth ? roomCode() : '—';
+      listeningRoomCode = '';
+      bindRoomListener();
+      S.lastSync = Date.now(); save(); renderSettings(); toast(M('connInfo') + ' ' + code);
     });
     if ($('setLock')) $('setLock').addEventListener('change', function () { S.lock = this.checked; save(); renderSettings(); });
-    if ($('setOffline')) $('setOffline').addEventListener('change', function () { S.forceOffline = this.checked; save(); setBadge(); renderSettings(); });
+    if ($('setOffline')) $('setOffline').addEventListener('change', function () {
+      S.forceOffline = this.checked; save(); setBadge(); renderSettings();
+      if (!S.forceOffline && S.queue.length) syncNow();
+    });
     if ($('setUndo')) $('setUndo').addEventListener('change', function () { S.undoOn = this.checked; save(); });
     if ($('exportWaBtn')) $('exportWaBtn').addEventListener('click', function () { openModal({ title: T('exportWa'), text: exportTicks(), readonly: true, ok: null }); });
     if ($('importWaBtn')) $('importWaBtn').addEventListener('click', function () {
@@ -1068,7 +1231,7 @@
   }
 
   /* ---------- init ---------- */
-  load(); applyTheme(); applyI18n(); bindEvents();
+  load(); applyTheme(); applyI18n(); bindEvents(); initBoothFirebase(); bindRoomListener();
   show(0);
   if (!S.voters.length && S.sheetUrl && isOnline()) loadFromSheetUrl(S.sheetUrl);
   setTimeout(function () {
