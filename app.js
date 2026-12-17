@@ -13,14 +13,27 @@
     appId: '1:937366660921:web:143e7ecac339b2d5b1aae8',
     measurementId: 'G-6DHMHMBCGK'
   };
+
+  /* ---------- EmailJS OTP Config ---------- */
+  var EMAILJS_CONFIG = {
+    serviceId: 'service_gekbb4v',
+    templateId: 'template_4evf0ck',
+    publicKey: 'LoRmuWgk_6_rSWYdm',
+    defaultAdminEmail: 'bharatmeena100100@gmail.com'
+  };
+
   var boothDb = null;
   var activeRoomRef = null;
   var activeDevicesRef = null;
+  var adminPinRef = null;
+  var agentRequestsRef = null;
   var listeningRoomCode = '';
   var applyingRemote = false;
+  var syncingGlobal = false;
   var heartbeatTimer = null;
   var remoteDevicesMap = {};
   var CLIENT_ID = 'DEV-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  var pendingOtpState = null;
 
   /* ---------- helpers ---------- */
   var KEY = 'boothMitra.v1';
@@ -78,7 +91,7 @@
     adminSaveSlip: ['पर्ची सेटिंग सेव करें', 'Save Slip Settings'],
     adminSecTitle: ['4. एडमिन कोड / पासवर्ड व सुरक्षा', '4. Admin Code / Password & Security'],
     adminNewPinLabel: ['नया एडमिन कोड / पासवर्ड', 'New Admin Code / Password'],
-    adminSavePin: ['कोड / पासवर्ड बदलें', 'Update Code / Password'],
+    adminSavePin: ['OTP भेजें व पासवर्ड बदलें', 'Send OTP & Update Password'],
     adminPinPrompt: ['अपना एडमिन कोड / पासवर्ड दर्ज करें', 'Enter your Admin Code / Password'],
     newAgentTitle: ['नया एजेंट', 'New Agent'],
     allRequired: ['सभी फील्ड अनिवार्य हैं', 'All fields are required'],
@@ -214,7 +227,7 @@
     notApprovedErr: ['आपकी ID अभी Approved नहीं है — एडमिन स्वीकृति की प्रतीक्षा करें', 'Your ID is not Approved yet — wait for Admin approval'],
     marked: ['वोट मार्क हो गया', 'Marked as voted'],
     undone: ['वोट Undo किया गया', 'Vote undone'],
-    regOk: ['रिक्वेस्ट सबमिट हो गई — एडमिन अप्रूवल के बाद लॉगिन करें', 'Request submitted — login after Admin approval'],
+    regOk: ['रिक्वेस्ट सबमिट व सिंक हो गई — एडमिन अप्रूवल के बाद लॉगिन करें', 'Request submitted & synced — login after Admin approval'],
     regErr: ['सभी फील्ड सही भरें (नाम, मोबाइल, ईमेल…)', 'Fill all fields correctly (name, mobile, email…)'],
     synced: ['सिंक पूरा', 'Sync complete'],
     offlineQ: ['ऑफलाइन — टिक कतार में सेव हैं', 'Offline — ticks queued locally'],
@@ -232,9 +245,13 @@
     confirmReset: ['सारा लोकल डेटा मिट जाएगा। जारी रखें?', 'All local data will be erased. Continue?'],
     copied: ['कॉपी हुआ', 'Copied'],
     adminBadPin: ['गलत एडमिन कोड / पासवर्ड', 'Incorrect Admin Code / Password'],
-    adminPinSaved: ['नया एडमिन कोड / पासवर्ड सेव हो गया', 'New Admin Code / Password saved'],
+    adminPinSaved: ['नया एडमिन कोड / पासवर्ड सेव व सिंक हो गया', 'New Admin Code / Password saved & synced'],
     adminCodeGen: ['नया एडमिन कोड जनरेट हुआ:', 'New Admin Code generated:'],
     adminPinFormat: ['कम से कम 4 अक्षर/अंक का कोड या पासवर्ड डालें', 'Enter a code or password of at least 4 characters'],
+    otpSent: ['वेरिफ़िकेशन कोड (OTP) ईमेल पर भेज दिया गया है', 'Verification code (OTP) sent to email'],
+    otpErr: ['OTP भेजने में समस्या आई — इंटरनेट या EmailJS जांचें', 'Failed to send OTP — check internet or EmailJS'],
+    otpInvalid: ['सही 6-अंकों का OTP डालें', 'Enter the valid 6-digit OTP'],
+    otpExpired: ['OTP समाप्त हो गया — कृपया नया OTP भेजें', 'OTP expired — please send a new OTP'],
     saved: ['सेटिंग सेव हो गई', 'Settings saved']
   };
 
@@ -252,6 +269,7 @@
       large: false,
       session: null,
       adminPin: createInitialAdminSecret(),
+      adminEmail: EMAILJS_CONFIG.defaultAdminEmail,
       voters: [],
       logs: [],
       queue: [],
@@ -295,6 +313,7 @@
         S.slip = Object.assign(d.slip, o.slip || {});
         if (S.lang !== 'hi' && S.lang !== 'en') S.lang = 'hi';
         if (!String(S.adminPin || '').trim()) S.adminPin = createInitialAdminSecret();
+        if (!String(S.adminEmail || '').trim()) S.adminEmail = EMAILJS_CONFIG.defaultAdminEmail;
         ['voters', 'logs', 'queue', 'requests'].forEach(function (k) {
           if (!Array.isArray(S[k])) S[k] = [];
         });
@@ -357,7 +376,7 @@
     return false;
   }
 
-  /* ---------- Room Code, Dynamic Tables & Firebase Presence Sync ---------- */
+  /* ---------- Firebase Init & Multi-Device Sync (Admin Pin + Agent Requests + Booth Room) ---------- */
   function initBoothFirebase() {
     try {
       if (!window.firebase) return null;
@@ -372,6 +391,171 @@
       return null;
     }
   }
+
+  function pushAdminPinToFirebase(pinValue, emailValue) {
+    if (!isOnline()) return;
+    var db = initBoothFirebase();
+    if (!db) return;
+    db.ref('boothMitraGlobal/admin').set({
+      pin: String(pinValue || '').trim(),
+      email: String(emailValue || S.adminEmail || EMAILJS_CONFIG.defaultAdminEmail).trim(),
+      updatedAt: Date.now(),
+      updatedBy: CLIENT_ID
+    }).catch(function () {});
+  }
+
+  function pushAgentRequestsToFirebase() {
+    if (!isOnline()) return;
+    var db = initBoothFirebase();
+    if (!db) return;
+    db.ref('boothMitraGlobal/agentRequests').set(S.requests || []).catch(function () {});
+  }
+
+  function bindGlobalFirebaseSync() {
+    if (!isOnline()) return;
+    var db = initBoothFirebase();
+    if (!db) return;
+
+    if (!adminPinRef) {
+      adminPinRef = db.ref('boothMitraGlobal/admin');
+      adminPinRef.on('value', function (snap) {
+        var val = snap.val();
+        if (!val || typeof val !== 'object') return;
+        var changed = false;
+        if (val.pin && String(val.pin).trim() && String(val.pin).trim() !== String(S.adminPin || '').trim()) {
+          S.adminPin = String(val.pin).trim();
+          changed = true;
+        }
+        if (val.email && String(val.email).trim() && String(val.email).trim() !== String(S.adminEmail || '').trim()) {
+          S.adminEmail = String(val.email).trim();
+          changed = true;
+        }
+        if (changed) {
+          save();
+          if (cur === 8) renderAdmin();
+        }
+      });
+    }
+
+    if (!agentRequestsRef) {
+      agentRequestsRef = db.ref('boothMitraGlobal/agentRequests');
+      agentRequestsRef.on('value', function (snap) {
+        var val = snap.val();
+        if (!val) return;
+        var arr = Array.isArray(val) ? val.filter(Boolean) : Object.keys(val).map(function (k) { return val[k]; }).filter(Boolean);
+        var currentJson = JSON.stringify(S.requests || []);
+        var remoteJson = JSON.stringify(arr);
+        if (remoteJson !== currentJson && arr.length) {
+          syncingGlobal = true;
+          try {
+            S.requests = arr;
+            save();
+            if (cur === 8) renderAdmin();
+          } finally {
+            syncingGlobal = false;
+          }
+        }
+      });
+    }
+  }
+
+  function syncGlobalDataNow() {
+    if (!isOnline()) return Promise.resolve();
+    var db = initBoothFirebase();
+    if (!db) return Promise.resolve();
+    bindGlobalFirebaseSync();
+    return Promise.all([
+      db.ref('boothMitraGlobal/admin').once('value').then(function (snap) {
+        var val = snap.val();
+        if (val && val.pin && String(val.pin).trim()) {
+          S.adminPin = String(val.pin).trim();
+        }
+        if (val && val.email && String(val.email).trim()) {
+          S.adminEmail = String(val.email).trim();
+        }
+      }).catch(function () {}),
+      db.ref('boothMitraGlobal/agentRequests').once('value').then(function (snap) {
+        var val = snap.val();
+        if (!val) return;
+        var arr = Array.isArray(val) ? val.filter(Boolean) : Object.keys(val).map(function (k) { return val[k]; }).filter(Boolean);
+        if (arr.length) {
+          S.requests = arr;
+        } else if (S.requests && S.requests.length) {
+          pushAgentRequestsToFirebase();
+        }
+      }).catch(function () {})
+    ]).then(function () {
+      save();
+      if (cur === 8) renderAdmin();
+    });
+  }
+
+  /* ---------- EmailJS OTP Helper ---------- */
+  function initEmailJsClient() {
+    try {
+      if (window.emailjs && typeof window.emailjs.init === 'function') {
+        window.emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function sendAdminPasswordOtp(newPinValue, targetEmail) {
+    var toMail = String(targetEmail || S.adminEmail || EMAILJS_CONFIG.defaultAdminEmail).trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toMail)) {
+      toMail = EMAILJS_CONFIG.defaultAdminEmail;
+    }
+    var otpCode = String(Math.floor(100000 + Math.random() * 900000));
+    initEmailJsClient();
+
+    if (!window.emailjs || typeof window.emailjs.send !== 'function') {
+      return Promise.reject(new Error('EmailJS SDK not loaded'));
+    }
+
+    return window.emailjs.send(
+      EMAILJS_CONFIG.serviceId,
+      EMAILJS_CONFIG.templateId,
+      {
+        to_email: toMail,
+        otp_code: otpCode,
+        app_name: 'Booth Mitra'
+      },
+      {
+        publicKey: EMAILJS_CONFIG.publicKey
+      }
+    ).then(function () {
+      pendingOtpState = {
+        code: otpCode,
+        newPin: newPinValue,
+        toEmail: toMail,
+        expiresAt: Date.now() + 5 * 60 * 1000
+      };
+      return { code: otpCode, toEmail: toMail };
+    });
+  }
+
+  function showConfirmationBanner(hostEl, message, isSuccess) {
+    if (!hostEl) return;
+    var box = hostEl.querySelector('.bm-confirm-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'bm-confirm-box';
+      box.style.marginTop = '8px';
+      box.style.padding = '10px 12px';
+      box.style.borderRadius = '8px';
+      box.style.fontSize = '14px';
+      box.style.fontWeight = '600';
+      hostEl.appendChild(box);
+    }
+    box.style.background = isSuccess ? 'rgba(22, 163, 74, 0.14)' : 'rgba(217, 119, 6, 0.16)';
+    box.style.border = isSuccess ? '1px solid rgba(22, 163, 74, 0.45)' : '1px solid rgba(217, 119, 6, 0.45)';
+    box.textContent = message;
+  }
+
+  /* ---------- Room Code, Dynamic Tables & Firebase Presence Sync ---------- */
   function normalizeRoomCode(raw) {
     return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
   }
@@ -907,7 +1091,10 @@
     b.textContent = on ? T('online') : T('offline');
     b.className = 'badge ' + (on ? 'badge-ok' : 'badge-warn');
     b.classList.toggle('hidden', [3, 4, 6, 7, 8].indexOf(cur) < 0);
-    if (on && S.roomConnected) bindRoomListener();
+    if (on) {
+      bindGlobalFirebaseSync();
+      if (S.roomConnected) bindRoomListener();
+    }
   }
   function collapseAllAccordions() { qsa('#screen7 details.acc').forEach(function (d) { d.open = false; }); }
   function show(n) {
@@ -1182,6 +1369,7 @@
   /* ---------- sync & room controls ---------- */
   function syncNow() {
     if (!isOnline()) { toast(M('offlineQ')); return; }
+    syncGlobalDataNow();
     var db = initBoothFirebase();
     var code = currentRoomCode();
     if (S.roomConnected && db && code) {
@@ -1392,44 +1580,89 @@
     }
   }
 
-  /* ---------- screen 8: admin section (Custom Code/Password + Generate New Code) ---------- */
-  function ensureAdminCodeGenControl() {
+  /* ---------- screen 8: admin section (OTP Email Verification + Firebase Sync + Code Gen) ---------- */
+  function ensureAdminOtpAndCodeControls() {
     var pinInput = $('admNewPin');
     var savePinBtn = $('admSavePinBtn');
-    if (!pinInput || !savePinBtn || $('admGenCodeBtn')) return;
+    if (!pinInput || !savePinBtn || $('admOtpSection')) return;
+
     pinInput.type = 'text';
     pinInput.removeAttribute('maxlength');
     pinInput.placeholder = 'नया कोड या पासवर्ड लिखें';
 
-    var box = document.createElement('div');
-    box.style.marginTop = '8px';
-    box.innerHTML =
+    var host = savePinBtn.parentNode;
+    var otpSection = document.createElement('div');
+    otpSection.id = 'admOtpSection';
+    otpSection.style.marginTop = '10px';
+    otpSection.innerHTML =
+      '<div id="admOtpVerifyBox" class="hidden" style="margin-bottom:10px;padding:10px;border-radius:8px;border:1px solid rgba(2,132,199,0.35)">' +
+        '<label for="admOtpInput">ईमेल पर आया 6-अंकों का OTP दर्ज करें</label>' +
+        '<div class="grid2" style="margin-top:6px">' +
+          '<input id="admOtpInput" type="text" maxlength="6" inputmode="numeric" placeholder="6-digit OTP">' +
+          '<button id="admVerifyOtpBtn" type="button" class="btn btn-primary">OTP सत्यापित करें व सेव करें</button>' +
+        '</div>' +
+        '<p class="muted" id="admOtpHint" style="margin-top:6px"></p>' +
+      '</div>' +
       '<div class="grid2">' +
         '<button id="admGenCodeBtn" type="button" class="btn btn-outline">नया एडमिन कोड जनरेट करें</button>' +
         '<button id="admShowCurrentCodeBtn" type="button" class="btn btn-outline">वर्तमान कोड देखें</button>' +
       '</div>' +
       '<p class="muted" id="admCodeInfo" style="margin-top:6px"></p>';
-    savePinBtn.parentNode.insertBefore(box, savePinBtn.nextSibling);
+
+    host.appendChild(otpSection);
 
     $('admGenCodeBtn').addEventListener('click', function () {
       var gen = createGeneratedAdminCode();
       S.adminPin = gen;
       save();
+      pushAdminPinToFirebase(S.adminPin, S.adminEmail);
       if ($('admNewPin')) $('admNewPin').value = gen;
       renderAdmin();
+      showConfirmationBanner(otpSection, 'नया एडमिन कोड जनरेट और Firebase पर सिंक हो गया: ' + gen, true);
       toast(M('adminCodeGen') + ' ' + gen);
     });
 
     $('admShowCurrentCodeBtn').addEventListener('click', function () {
       openModal({
         title: T('adminTitle'),
-        body: '<p><b>Active Admin Code / Password:</b> <code>' + esc(S.adminPin) + '</code></p>',
+        body: '<p><b>Active Admin Code / Password:</b> <code>' + esc(S.adminPin) + '</code><br><b>OTP Email:</b> ' + esc(S.adminEmail || EMAILJS_CONFIG.defaultAdminEmail) + '</p>',
         ok: null
       });
+    });
+
+    $('admVerifyOtpBtn').addEventListener('click', function () {
+      var entered = String(($('admOtpInput') && $('admOtpInput').value) || '').trim();
+      if (!pendingOtpState) {
+        toast(M('otpInvalid'));
+        return;
+      }
+      if (Date.now() > pendingOtpState.expiresAt) {
+        pendingOtpState = null;
+        if ($('admOtpVerifyBox')) $('admOtpVerifyBox').classList.add('hidden');
+        showConfirmationBanner(otpSection, M('otpExpired'), false);
+        toast(M('otpExpired'));
+        return;
+      }
+      if (entered !== pendingOtpState.code) {
+        showConfirmationBanner(otpSection, M('otpInvalid'), false);
+        toast(M('otpInvalid'));
+        return;
+      }
+      S.adminPin = pendingOtpState.newPin;
+      pendingOtpState = null;
+      if ($('admNewPin')) $('admNewPin').value = '';
+      if ($('admOtpInput')) $('admOtpInput').value = '';
+      if ($('admOtpVerifyBox')) $('admOtpVerifyBox').classList.add('hidden');
+      save();
+      pushAdminPinToFirebase(S.adminPin, S.adminEmail);
+      renderAdmin();
+      showConfirmationBanner(otpSection, 'OTP सत्यापित! नया एडमिन पासवर्ड सेव और सभी डिवाइस के लिए सिंक हो गया है।', true);
+      toast(M('adminPinSaved'));
     });
   }
 
   function promptAdminAccess() {
+    syncGlobalDataNow();
     openModal({
       title: T('adminTitle'),
       body: '<p>' + esc(T('adminPinPrompt')) + '</p>',
@@ -1449,7 +1682,7 @@
   }
 
   function renderAdmin() {
-    ensureAdminCodeGenControl();
+    ensureAdminOtpAndCodeControls();
     var total = S.voters.filter(function (v) { return v.status !== 'Deleted'; }).length;
     var voted = S.voters.filter(function (v) { return v.status === 'Voted'; }).length;
     $('admTotal').textContent = num(total); $('admVoted').textContent = num(voted); $('admReqCount').textContent = num(S.requests.length);
@@ -1457,7 +1690,7 @@
     $('admDataMeta').textContent = num(total) + ' ' + T('voterRecords') + ' · ' + T('lastSync') + ': ' + (S.lastSync ? timeS(S.lastSync) : '—');
     $('admCand').value = S.slip.cand || ''; $('admPost').value = S.slip.post || ''; $('admFooter').value = S.slip.footer || '';
     if ($('admCodeInfo')) {
-      $('admCodeInfo').textContent = 'Current Admin Code: ' + S.adminPin;
+      $('admCodeInfo').textContent = 'Current Admin Code: ' + S.adminPin + ' · OTP Email: ' + (S.adminEmail || EMAILJS_CONFIG.defaultAdminEmail);
     }
     if ($('setShowCand')) $('setShowCand').checked = !!S.slip.showCand;
     if ($('setHelpline')) {
@@ -1503,17 +1736,24 @@
       var mob = ($('loginMobile').value || '').trim(), em = ($('loginEmail').value || '').trim();
       var okMob = /^\d{10}$/.test(mob), okEm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
       if (!okMob && !okEm) { toast(M('loginErr')); return; }
-      var contact = okMob ? mob : em;
-      var req = findAgentRequest(contact);
-      if (!req) { toast(M('notRegisteredErr')); return; }
-      if (req.status !== 'Approved') { toast(M('notApprovedErr')); return; }
-      S.session = { mode: 'agent', contact: contact, at: Date.now() };
-      S.agent = req.name || contact;
-      if (req.booth) S.booth = req.booth;
-      if (req.ward) S.ward = String(req.ward);
-      if (req.desk) registerTableName(req.desk);
-      save();
-      show(3);
+      var runLoginCheck = function () {
+        var contact = okMob ? mob : em;
+        var req = findAgentRequest(contact);
+        if (!req) { toast(M('notRegisteredErr')); return; }
+        if (req.status !== 'Approved') { toast(M('notApprovedErr')); return; }
+        S.session = { mode: 'agent', contact: contact, at: Date.now() };
+        S.agent = req.name || contact;
+        if (req.booth) S.booth = req.booth;
+        if (req.ward) S.ward = String(req.ward);
+        if (req.desk) registerTableName(req.desk);
+        save();
+        show(3);
+      };
+      if (isOnline()) {
+        syncGlobalDataNow().then(runLoginCheck);
+      } else {
+        runLoginCheck();
+      }
     });
 
     if ($('demoBtn')) {
@@ -1531,10 +1771,34 @@
       var ref = ($('regRef').value || '').trim(), cand = ($('regCand').value || '').trim(), post = ($('regPost').value || '').trim();
       var booth = ($('regBooth').value || '').trim(), ward = ($('regWard').value || '').trim(), desk = ($('regDesk').value || 'Table A').trim();
       if (!name || !/^\d{10}$/.test(mob) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || !ref || !cand || !post || !booth || !ward) { toast(M('regErr')); return; }
-      S.requests.push({ id: 'REQ-' + Date.now(), date: new Date().toISOString().slice(0, 10), name: name, mobile: mob, email: em, ref: ref, cand: cand, post: post, booth: booth, ward: ward, desk: desk, status: 'Pending' });
+      var newReq = {
+        id: 'REQ-' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        name: name,
+        mobile: mob,
+        email: em,
+        ref: ref,
+        cand: cand,
+        post: post,
+        booth: booth,
+        ward: ward,
+        desk: desk,
+        status: 'Pending'
+      };
+      S.requests.push(newReq);
       registerTableName(desk);
-      S.agent = name; save();
-      $('regStatus').textContent = 'Pending'; $('regStatus').className = 'badge badge-warn'; toast(M('regOk'));
+      S.agent = name;
+      save();
+      pushAgentRequestsToFirebase();
+      $('regStatus').textContent = 'Pending';
+      $('regStatus').className = 'badge badge-warn';
+      var statusHost = $('regStatus') && $('regStatus').parentNode ? $('regStatus').parentNode : $('regForm');
+      showConfirmationBanner(
+        statusHost,
+        'धन्यवाद ' + name + '! आपकी रजिस्ट्रेशन रिक्वेस्ट सबमिट हो गई है और अन्य डिवाइस के लिए सिंक कर दी गई है। स्थिति: Pending (एडमिन स्वीकृति के बाद लॉगिन करें)।',
+        true
+      );
+      toast(M('regOk'));
     });
 
     if ($('boothSelect')) $('boothSelect').addEventListener('change', function () {
@@ -1609,6 +1873,7 @@
     if ($('setOffline')) $('setOffline').addEventListener('change', function () {
       S.forceOffline = this.checked; save(); setBadge(); renderSettings();
       if (!S.forceOffline) {
+        bindGlobalFirebaseSync();
         if (S.roomConnected) bindRoomListener();
         if (S.queue.length) syncNow();
       }
@@ -1635,19 +1900,63 @@
     if ($('admReqList')) $('admReqList').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-req-act]'); if (!btn) return;
       var idx = Number(btn.dataset.reqIdx);
-      if (S.requests[idx]) { S.requests[idx].status = btn.dataset.reqAct; save(); renderAdmin(); toast(M('saved')); }
+      if (S.requests[idx]) {
+        S.requests[idx].status = btn.dataset.reqAct;
+        save();
+        pushAgentRequestsToFirebase();
+        renderAdmin();
+        showConfirmationBanner(
+          $('admReqList').parentNode || $('admReqList'),
+          'रिक्वेस्ट (' + S.requests[idx].name + ') का स्टेटस "' + S.requests[idx].status + '" अपडेट व सिंक कर दिया गया है।',
+          true
+        );
+        toast(M('saved'));
+      }
     });
     if ($('admSaveSlipBtn')) $('admSaveSlipBtn').addEventListener('click', function () {
       S.slip.cand = ($('admCand').value || '').trim();
       S.slip.post = ($('admPost').value || '').trim();
       S.slip.footer = ($('admFooter').value || '').trim();
-      save(); toast(M('saved'));
+      save();
+      var host = $('admSaveSlipBtn').parentNode || $('admSaveSlipBtn');
+      showConfirmationBanner(host, 'उम्मीदवार व पर्ची सेटिंग सफलतापूर्वक सेव हो गई है।', true);
+      toast(M('saved'));
     });
+
+    /* OTP भेजकर नया एडमिन पासवर्ड बदलना */
     if ($('admSavePinBtn')) $('admSavePinBtn').addEventListener('click', function () {
+      ensureAdminOtpAndCodeControls();
       var p = ($('admNewPin').value || '').trim();
-      if (p.length < 4) { toast(M('adminPinFormat')); return; }
-      S.adminPin = p; $('admNewPin').value = ''; save(); renderAdmin(); toast(M('adminPinSaved'));
+      var secHost = $('admOtpSection') ? $('admOtpSection').parentNode : $('admSavePinBtn').parentNode;
+      if (p.length < 4) {
+        showConfirmationBanner(secHost, M('adminPinFormat'), false);
+        toast(M('adminPinFormat'));
+        return;
+      }
+      if (!isOnline()) {
+        showConfirmationBanner(secHost, 'OTP भेजने के लिए इंटरनेट कनेक्शन आवश्यक है।', false);
+        toast(M('offlineQ'));
+        return;
+      }
+      $('admSavePinBtn').disabled = true;
+      showConfirmationBanner(secHost, 'ईमेल पर OTP भेजा जा रहा है… कृपया प्रतीक्षा करें।', true);
+
+      sendAdminPasswordOtp(p, S.adminEmail).then(function (info) {
+        $('admSavePinBtn').disabled = false;
+        if ($('admOtpVerifyBox')) $('admOtpVerifyBox').classList.remove('hidden');
+        if ($('admOtpHint')) {
+          $('admOtpHint').textContent = 'OTP ' + info.toEmail + ' पर भेजा गया है (5 मिनट तक मान्य)।';
+        }
+        if ($('admOtpInput')) $('admOtpInput').focus();
+        showConfirmationBanner(secHost, M('otpSent') + ' (' + info.toEmail + ') — नीचे OTP डालकर कन्फ़र्म करें।', true);
+        toast(M('otpSent'));
+      }).catch(function () {
+        $('admSavePinBtn').disabled = false;
+        showConfirmationBanner(secHost, M('otpErr'), false);
+        toast(M('otpErr'));
+      });
     });
+
     if ($('admOpenSearchBtn')) $('admOpenSearchBtn').addEventListener('click', function () { S.session = { mode: 'admin', at: Date.now() }; save(); show(4); });
     if ($('admResetBtn')) $('admResetBtn').addEventListener('click', function () { $('resetBtn').click(); });
 
@@ -1668,8 +1977,12 @@
   }
 
   /* ---------- init ---------- */
-  load(); applyTheme(); applyI18n(); bindEvents(); initBoothFirebase();
-  if (S.roomConnected && isOnline()) bindRoomListener();
+  load(); applyTheme(); applyI18n(); bindEvents(); initBoothFirebase(); initEmailJsClient();
+  if (isOnline()) {
+    bindGlobalFirebaseSync();
+    syncGlobalDataNow();
+    if (S.roomConnected) bindRoomListener();
+  }
   show(0);
   if (!S.voters.length && S.sheetUrl && isOnline()) loadFromSheetUrl(S.sheetUrl);
   setTimeout(function () {
