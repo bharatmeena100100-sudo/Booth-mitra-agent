@@ -338,11 +338,11 @@
       </div>
 
       <div class="card">
-        <h3 data-i18n="adminSecTitle">4. एडमिन PIN व सिस्टम नियंत्रण</h3>
-        <label for="admNewPin" data-i18n="adminNewPinLabel">नया 4-अंकों का एडमिन PIN</label>
+        <h3 data-i18n="adminSecTitle">4. एडमिन कोड / पासवर्ड व सुरक्षा</h3>
+        <label for="admNewPin" data-i18n="adminNewPinLabel">नया एडमिन कोड / पासवर्ड</label>
         <div class="grid2">
-          <input id="admNewPin" type="password" inputmode="numeric" maxlength="4" placeholder="4 अंक">
-          <button id="admSavePinBtn" type="button" class="btn btn-outline" data-i18n="adminSavePin">PIN बदलें</button>
+          <input id="admNewPin" type="text" placeholder="नया कोड या पासवर्ड लिखें">
+          <button id="admSavePinBtn" type="button" class="btn btn-outline" data-i18n="adminSavePin">OTP भेजें व पासवर्ड बदलें</button>
         </div>
         <div class="grid2">
           <button id="admOpenSearchBtn" type="button" class="btn btn-outline" data-i18n="openSearch">स्मार्ट सर्च खोलें</button>
@@ -398,6 +398,7 @@
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="app.js?v=8"></script>
 </body>
 </html>
