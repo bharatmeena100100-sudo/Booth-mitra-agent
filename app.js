@@ -53,7 +53,7 @@
     or: ['या', 'or'],
     email: ['ईमेल आईडी', 'Email ID'],
     login: ['लॉगिन करें', 'Login'],
-    demo: ['डेमो मोड (बिना लॉगिन)', 'Demo Mode (no login)'],
+    demo: ['रजिस्ट्रेशन आवश्यक', 'Registration Required'],
     chooseTheme: ['थीम व रंग शैली', 'Theme & Colour Style'],
     themeModeLabel: ['थीम मोड', 'Theme Mode'],
     colorFamily: ['रंग शैली', 'Colour Style'],
@@ -76,10 +76,10 @@
     rejected: ['Rejected', 'Rejected'],
     adminSlipTitle: ['3. उम्मीदवार व पर्ची नियंत्रण', '3. Candidate & Slip Controls'],
     adminSaveSlip: ['पर्ची सेटिंग सेव करें', 'Save Slip Settings'],
-    adminSecTitle: ['4. एडमिन PIN व सिस्टम नियंत्रण', '4. Admin PIN & System Controls'],
-    adminNewPinLabel: ['नया 4-अंकों का एडमिन PIN', 'New 4-digit Admin PIN'],
-    adminSavePin: ['PIN बदलें', 'Update PIN'],
-    adminPinPrompt: ['4-अंकों का एडमिन PIN दर्ज करें (डिफ़ॉल्ट: 1234)', 'Enter 4-digit Admin PIN (default: 1234)'],
+    adminSecTitle: ['4. एडमिन कोड / पासवर्ड व सुरक्षा', '4. Admin Code / Password & Security'],
+    adminNewPinLabel: ['नया एडमिन कोड / पासवर्ड', 'New Admin Code / Password'],
+    adminSavePin: ['कोड / पासवर्ड बदलें', 'Update Code / Password'],
+    adminPinPrompt: ['अपना एडमिन कोड / पासवर्ड दर्ज करें', 'Enter your Admin Code / Password'],
     newAgentTitle: ['नया एजेंट', 'New Agent'],
     allRequired: ['सभी फील्ड अनिवार्य हैं', 'All fields are required'],
     fullName: ['पूरा नाम', 'Full name'],
@@ -210,9 +210,11 @@
 
   var MSG = {
     loginErr: ['सही 10 अंकों का मोबाइल या ईमेल डालें', 'Enter a valid 10-digit mobile or email'],
+    notRegisteredErr: ['यह ID रजिस्टर्ड नहीं है — पहले नया एजेंट रजिस्ट्रेशन भरें', 'ID not registered — submit New Agent registration first'],
+    notApprovedErr: ['आपकी ID अभी Approved नहीं है — एडमिन स्वीकृति की प्रतीक्षा करें', 'Your ID is not Approved yet — wait for Admin approval'],
     marked: ['वोट मार्क हो गया', 'Marked as voted'],
     undone: ['वोट Undo किया गया', 'Vote undone'],
-    regOk: ['रिक्वेस्ट सबमिट हो गई — अप्रूवल लंबित', 'Request submitted — approval pending'],
+    regOk: ['रिक्वेस्ट सबमिट हो गई — एडमिन अप्रूवल के बाद लॉगिन करें', 'Request submitted — login after Admin approval'],
     regErr: ['सभी फील्ड सही भरें (नाम, मोबाइल, ईमेल…)', 'Fill all fields correctly (name, mobile, email…)'],
     synced: ['सिंक पूरा', 'Sync complete'],
     offlineQ: ['ऑफलाइन — टिक कतार में सेव हैं', 'Offline — ticks queued locally'],
@@ -229,20 +231,24 @@
     tableAddedMsg: ['टेबल तैयार:', 'Table ready:'],
     confirmReset: ['सारा लोकल डेटा मिट जाएगा। जारी रखें?', 'All local data will be erased. Continue?'],
     copied: ['कॉपी हुआ', 'Copied'],
-    adminBadPin: ['गलत एडमिन PIN', 'Incorrect Admin PIN'],
-    adminPinSaved: ['नया एडमिन PIN सेव हो गया', 'New Admin PIN saved'],
-    adminPinFormat: ['4 अंकों का सही PIN डालें', 'Enter a valid 4-digit PIN'],
+    adminBadPin: ['गलत एडमिन कोड / पासवर्ड', 'Incorrect Admin Code / Password'],
+    adminPinSaved: ['नया एडमिन कोड / पासवर्ड सेव हो गया', 'New Admin Code / Password saved'],
+    adminCodeGen: ['नया एडमिन कोड जनरेट हुआ:', 'New Admin Code generated:'],
+    adminPinFormat: ['कम से कम 4 अक्षर/अंक का कोड या पासवर्ड डालें', 'Enter a code or password of at least 4 characters'],
     saved: ['सेटिंग सेव हो गई', 'Settings saved']
   };
 
   /* ---------- state ---------- */
+  function createInitialAdminSecret() {
+    return 'ADM-' + String(1000 + Math.floor(Math.random() * 9000));
+  }
   function defaults() {
     return {
       theme: { family: 'sky', mode: 'light' },
       lang: 'hi',
       large: false,
       session: null,
-      adminPin: '1234',
+      adminPin: createInitialAdminSecret(),
       voters: [],
       logs: [],
       queue: [],
@@ -285,7 +291,7 @@
         S.theme = Object.assign(d.theme, o.theme || {});
         S.slip = Object.assign(d.slip, o.slip || {});
         if (S.lang !== 'hi' && S.lang !== 'en') S.lang = 'hi';
-        if (!/^\d{4}$/.test(String(S.adminPin || ''))) S.adminPin = '1234';
+        if (!String(S.adminPin || '').trim()) S.adminPin = createInitialAdminSecret();
         ['voters', 'logs', 'queue', 'requests'].forEach(function (k) {
           if (!Array.isArray(S[k])) S[k] = [];
         });
@@ -326,6 +332,27 @@
     if (!p) return k;
     return S.lang === 'en' ? p[1] : p[0];
   };
+
+  /* ---------- Agent Registration & Approval Check ---------- */
+  function findAgentRequest(contact) {
+    var c = String(contact || '').trim().toLowerCase();
+    for (var i = S.requests.length - 1; i >= 0; i--) {
+      var r = S.requests[i];
+      if (String(r.mobile || '').trim().toLowerCase() === c || String(r.email || '').trim().toLowerCase() === c) {
+        return r;
+      }
+    }
+    return null;
+  }
+  function hasValidSession() {
+    if (!S.session) return false;
+    if (S.session.mode === 'admin') return true;
+    if (S.session.mode === 'agent' && S.session.contact) {
+      var req = findAgentRequest(S.session.contact);
+      return !!(req && req.status === 'Approved');
+    }
+    return false;
+  }
 
   /* ---------- Room Code, Dynamic Tables & Firebase Presence Sync ---------- */
   function initBoothFirebase() {
@@ -869,6 +896,7 @@
     qsa('[data-i18n-ph]').forEach(function (el) { el.placeholder = T(el.getAttribute('data-i18n-ph')); });
     qsa('.lang-btn, #setLang [data-lang]').forEach(function (b) { b.classList.toggle('active', b.dataset.lang === S.lang); });
     if ($('splashName')) $('splashName').textContent = T('appName');
+    if ($('demoBtn')) $('demoBtn').classList.add('hidden');
   }
   function setBadge() {
     var b = $('barBadge'), on = isOnline();
@@ -880,6 +908,12 @@
   }
   function collapseAllAccordions() { qsa('#screen7 details.acc').forEach(function (d) { d.open = false; }); }
   function show(n) {
+    if ([3, 4, 5, 6, 7].indexOf(n) >= 0 && !hasValidSession()) {
+      n = 1;
+    }
+    if (n === 8 && (!S.session || S.session.mode !== 'admin')) {
+      n = hasValidSession() ? 7 : 1;
+    }
     cur = n;
     if (n !== 4) ui.panelOpen = false;
     if (n === 7) collapseAllAccordions();
@@ -1355,7 +1389,43 @@
     }
   }
 
-  /* ---------- screen 8: admin section ---------- */
+  /* ---------- screen 8: admin section (Custom Code/Password + Generate New Code) ---------- */
+  function ensureAdminCodeGenControl() {
+    var pinInput = $('admNewPin');
+    var savePinBtn = $('admSavePinBtn');
+    if (!pinInput || !savePinBtn || $('admGenCodeBtn')) return;
+    pinInput.type = 'text';
+    pinInput.removeAttribute('maxlength');
+    pinInput.placeholder = 'नया कोड या पासवर्ड लिखें';
+
+    var box = document.createElement('div');
+    box.style.marginTop = '8px';
+    box.innerHTML =
+      '<div class="grid2">' +
+        '<button id="admGenCodeBtn" type="button" class="btn btn-outline">नया एडमिन कोड जनरेट करें</button>' +
+        '<button id="admShowCurrentCodeBtn" type="button" class="btn btn-outline">वर्तमान कोड देखें</button>' +
+      '</div>' +
+      '<p class="muted" id="admCodeInfo" style="margin-top:6px"></p>';
+    savePinBtn.parentNode.insertBefore(box, savePinBtn.nextSibling);
+
+    $('admGenCodeBtn').addEventListener('click', function () {
+      var gen = createInitialAdminSecret();
+      S.adminPin = gen;
+      save();
+      if ($('admNewPin')) $('admNewPin').value = gen;
+      renderAdmin();
+      toast(M('adminCodeGen') + ' ' + gen);
+    });
+
+    $('admShowCurrentCodeBtn').addEventListener('click', function () {
+      openModal({
+        title: T('adminTitle'),
+        body: '<p><b>Active Admin Code / Password:</b> <code>' + esc(S.adminPin) + '</code></p>',
+        ok: null
+      });
+    });
+  }
+
   function promptAdminAccess() {
     openModal({
       title: T('adminTitle'),
@@ -1364,18 +1434,28 @@
       readonly: false,
       ok: T('login'),
       onOk: function (val) {
-        if (String(val || '').trim() === String(S.adminPin || '1234')) show(8);
-        else toast(M('adminBadPin'));
+        if (String(val || '').trim() === String(S.adminPin || '').trim()) {
+          S.session = { mode: 'admin', at: Date.now() };
+          save();
+          show(8);
+        } else {
+          toast(M('adminBadPin'));
+        }
       }
     });
   }
+
   function renderAdmin() {
+    ensureAdminCodeGenControl();
     var total = S.voters.filter(function (v) { return v.status !== 'Deleted'; }).length;
     var voted = S.voters.filter(function (v) { return v.status === 'Voted'; }).length;
     $('admTotal').textContent = num(total); $('admVoted').textContent = num(voted); $('admReqCount').textContent = num(S.requests.length);
     $('admSheetUrl').value = S.sheetUrl || '';
     $('admDataMeta').textContent = num(total) + ' ' + T('voterRecords') + ' · ' + T('lastSync') + ': ' + (S.lastSync ? timeS(S.lastSync) : '—');
     $('admCand').value = S.slip.cand || ''; $('admPost').value = S.slip.post || ''; $('admFooter').value = S.slip.footer || '';
+    if ($('admCodeInfo')) {
+      $('admCodeInfo').textContent = 'Current Admin Code: ' + S.adminPin;
+    }
     if ($('setShowCand')) $('setShowCand').checked = !!S.slip.showCand;
     if ($('setHelpline')) {
       $('setHelpline').value = S.slip.helpline || '';
@@ -1390,7 +1470,7 @@
         var stLabel = r.status === 'Approved' ? T('approved') : r.status === 'Rejected' ? T('rejected') : T('pending');
         return '<div class="req-item">' +
           '<div class="req-head"><b>' + esc(r.name) + '</b><span class="badge ' + stClass + '">' + esc(stLabel) + '</span></div>' +
-          '<div class="vmeta">' + esc(r.mobile) + ' · ' + esc(T('booth')) + ' ' + esc(r.booth) + ' · ' + esc(T('ward')) + ' ' + esc(r.ward) + ' · ' + esc(r.desk) + '</div>' +
+          '<div class="vmeta">' + esc(r.mobile) + ' · ' + esc(r.email || '') + ' · ' + esc(T('booth')) + ' ' + esc(r.booth) + ' · ' + esc(T('ward')) + ' ' + esc(r.ward) + ' · ' + esc(r.desk) + '</div>' +
           '<div class="req-actions">' +
             '<button type="button" class="btn btn-primary" data-req-act="Approved" data-req-idx="' + idx + '">' + esc(T('approve')) + '</button>' +
             '<button type="button" class="btn btn-warn" data-req-act="Rejected" data-req-idx="' + idx + '">' + esc(T('reject')) + '</button>' +
@@ -1402,7 +1482,7 @@
   /* ---------- events & boot ---------- */
   function bindEvents() {
     if ($('backBtn')) $('backBtn').addEventListener('click', function () {
-      if (cur === 5) show(4); else if (cur === 2) show(1); else if (cur === 8) show(S.session ? 7 : 1); else show(4);
+      if (cur === 5) show(4); else if (cur === 2) show(1); else if (cur === 8) show(hasValidSession() ? 7 : 1); else show(4);
     });
     qsa('#bottomNav [data-go]').forEach(function (b) { b.addEventListener('click', function () { show(Number(b.dataset.go)); }); });
     qsa('#turnoutSubTabs [data-ttab]').forEach(function (b) { b.addEventListener('click', function () { turnoutTab = b.dataset.ttab; renderTurnout(); }); });
@@ -1420,10 +1500,24 @@
       var mob = ($('loginMobile').value || '').trim(), em = ($('loginEmail').value || '').trim();
       var okMob = /^\d{10}$/.test(mob), okEm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
       if (!okMob && !okEm) { toast(M('loginErr')); return; }
-      S.session = { mode: 'agent', contact: okMob ? mob : em, at: Date.now() };
-      S.agent = okMob ? mob : em; save(); show(3);
+      var contact = okMob ? mob : em;
+      var req = findAgentRequest(contact);
+      if (!req) { toast(M('notRegisteredErr')); return; }
+      if (req.status !== 'Approved') { toast(M('notApprovedErr')); return; }
+      S.session = { mode: 'agent', contact: contact, at: Date.now() };
+      S.agent = req.name || contact;
+      if (req.booth) S.booth = req.booth;
+      if (req.ward) S.ward = String(req.ward);
+      if (req.desk) registerTableName(req.desk);
+      save();
+      show(3);
     });
-    if ($('demoBtn')) $('demoBtn').addEventListener('click', function () { S.session = { mode: 'demo', at: Date.now() }; save(); show(4); });
+
+    if ($('demoBtn')) {
+      $('demoBtn').classList.add('hidden');
+      $('demoBtn').addEventListener('click', function (e) { e.preventDefault(); toast(M('notRegisteredErr')); });
+    }
+
     if ($('goReg')) $('goReg').addEventListener('click', function (e) { e.preventDefault(); show(2); });
     if ($('openAdminLoginBtn')) $('openAdminLoginBtn').addEventListener('click', promptAdminAccess);
     if ($('openAdminSettingsBtn')) $('openAdminSettingsBtn').addEventListener('click', promptAdminAccess);
@@ -1548,10 +1642,10 @@
     });
     if ($('admSavePinBtn')) $('admSavePinBtn').addEventListener('click', function () {
       var p = ($('admNewPin').value || '').trim();
-      if (!/^\d{4}$/.test(p)) { toast(M('adminPinFormat')); return; }
-      S.adminPin = p; $('admNewPin').value = ''; save(); toast(M('adminPinSaved'));
+      if (p.length < 4) { toast(M('adminPinFormat')); return; }
+      S.adminPin = p; $('admNewPin').value = ''; save(); renderAdmin(); toast(M('adminPinSaved'));
     });
-    if ($('admOpenSearchBtn')) $('admOpenSearchBtn').addEventListener('click', function () { if (!S.session) S.session = { mode: 'admin', at: Date.now() }; save(); show(4); });
+    if ($('admOpenSearchBtn')) $('admOpenSearchBtn').addEventListener('click', function () { S.session = { mode: 'admin', at: Date.now() }; save(); show(4); });
     if ($('admResetBtn')) $('admResetBtn').addEventListener('click', function () { $('resetBtn').click(); });
 
     if ($('logoutBtn')) $('logoutBtn').addEventListener('click', function () { disconnectRoom(true); S.session = null; save(); show(1); });
@@ -1576,8 +1670,12 @@
   show(0);
   if (!S.voters.length && S.sheetUrl && isOnline()) loadFromSheetUrl(S.sheetUrl);
   setTimeout(function () {
-    if (S.session && (S.session.mode === 'demo' || S.session.mode === 'admin')) show(4);
-    else if (S.session) show(3);
-    else show(1);
+    if (S.session && S.session.mode === 'admin') show(4);
+    else if (hasValidSession()) show(3);
+    else {
+      S.session = null;
+      save();
+      show(1);
+    }
   }, 900);
 })();
