@@ -7,7 +7,7 @@
 <title>बूथ मित्र | Booth Mitra</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div id="app">
@@ -107,6 +107,11 @@
         <div><small data-i18n="totalVoters">कुल वोटर</small><b id="stTotal">0</b></div>
         <div><small data-i18n="voted">वोट पड़े</small><b id="stVoted" class="accent">0 (0%)</b></div>
         <div><small>A/B/C</small><b id="stABC">0/0/0</b></div>
+      </div>
+
+      <!-- Quick Single-Ward Selector Bar -->
+      <div class="ward-bar-wrap">
+        <div id="quickWardBar" class="chips scroll"></div>
       </div>
 
       <div class="search-box-wrap">
@@ -314,7 +319,7 @@
 
       <details class="acc">
         <summary data-i18n="s6">6. ऐप के बारे में</summary>
-        <div class="acc-body"><p class="muted">Booth Mitra v1.2 · Static web app (GitHub Pages) · localStorage</p></div>
+        <div class="acc-body"><p class="muted">Booth Mitra v1.3 · Static web app (GitHub Pages) · localStorage</p></div>
       </details>
     </section>
 
@@ -412,6 +417,6 @@
   </div>
   <div id="toast" class="toast hidden"></div>
 </div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
