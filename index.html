@@ -7,7 +7,7 @@
 <title>बूथ मित्र | Booth Mitra</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -133,6 +133,7 @@
           <div id="ageFilterChips" class="chips"></div>
           <label data-i18n="genderLabel">लिंग</label>
           <div id="genderFilterChips" class="chips"></div>
+          <button id="applyFiltersBtn" type="button" class="btn btn-primary" data-i18n="applyFilters">अप्लाई</button>
         </div>
       </div>
 
@@ -233,7 +234,7 @@
       </div>
     </section>
 
-    <!-- Screen 7: Settings (all accordions collapsed by default) -->
+    <!-- Screen 7: Settings (Voter Slip & Voter Data Source removed — Admin only) -->
     <section class="screen" id="screen7" data-title="settingsTitle">
 
       <details class="acc">
@@ -250,19 +251,7 @@
       </details>
 
       <details class="acc">
-        <summary data-i18n="s2">2. वोटर पर्ची</summary>
-        <div class="acc-body">
-          <label for="setCand" data-i18n="candidate">उम्मीदवार</label><input id="setCand" type="text">
-          <label for="setPost" data-i18n="post">पद</label><input id="setPost" type="text">
-          <label for="setFooter" data-i18n="footer">पर्ची का फुटर संदेश</label><textarea id="setFooter" rows="2"></textarea>
-          <label class="switch-row"><span data-i18n="showCand">पर्ची पर उम्मीदवार नाम दिखाएँ</span><input type="checkbox" id="setShowCand"></label>
-          <label for="setHelpline" data-i18n="helpline">हेल्पलाइन नंबर</label>
-          <div class="grid2"><input id="setHelpline" type="tel" placeholder="Control room"><a id="callHelpline" class="btn btn-outline" href="#" data-i18n="call">कॉल करें</a></div>
-        </div>
-      </details>
-
-      <details class="acc">
-        <summary data-i18n="s3">3. ऑफलाइन सिंक व डेटा</summary>
+        <summary data-i18n="s3">2. ऑफलाइन सिंक व डेटा (Multi-Device)</summary>
         <div class="acc-body">
           <div class="banner ok" id="isoBanner"></div>
           <label data-i18n="connMode">कनेक्शन मोड</label>
@@ -280,7 +269,7 @@
           </div>
           <label class="switch-row"><span data-i18n="isolate">बूथ आइसोलेशन (केवल चुने बूथ का डेटा)</span><input type="checkbox" id="setLock"></label>
           <label class="switch-row"><span data-i18n="forceOffline">ऑफलाइन मोड (टेस्ट)</span><input type="checkbox" id="setOffline"></label>
-          <div class="row-card"><span data-i18n="devices">जुड़े डिवाइस</span><span id="devices">—</span></div>
+          <div class="row-card"><span data-i18n="devices">जुड़े डिवाइस / टेबल</span><span id="devices">—</span></div>
           <div class="row-card"><span>Room DB queue</span><span id="queueCount">0 pending</span></div>
           <div class="row-card"><span data-i18n="lastSync">आख़िरी सिंक</span><span id="lastSync">—</span></div>
           <button id="syncNowBtn" type="button" class="btn btn-primary" data-i18n="syncNowFull">अभी सिंक करें (Sync Now)</button>
@@ -288,27 +277,12 @@
             <button id="exportWaBtn" type="button" class="btn btn-outline" data-i18n="exportWa">WhatsApp एक्सपोर्ट</button>
             <button id="importWaBtn" type="button" class="btn btn-outline" data-i18n="importWa">इम्पोर्ट (पेस्ट)</button>
           </div>
+          <p id="syncDeskStats" class="muted"></p>
         </div>
       </details>
 
       <details class="acc">
-        <summary data-i18n="s4">4. वोटर डेटा सोर्स</summary>
-        <div class="acc-body">
-          <label for="sheetUrl" data-i18n="sheetUrl">Google Sheet (Publish to web → CSV) लिंक</label>
-          <input id="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv">
-          <button id="loadSheetBtn" type="button" class="btn btn-outline" data-i18n="loadSheet">शीट से लोड करें</button>
-          <label for="csvInput" data-i18n="csvFile">CSV फ़ाइल इम्पोर्ट</label>
-          <input id="csvInput" type="file" accept=".csv,text/csv">
-          <div class="grid2">
-            <button id="loadDemoBtn" type="button" class="btn btn-outline" data-i18n="loadDemo">डेटा रीफ़्रेश करें</button>
-            <button id="exportCsvBtn" type="button" class="btn btn-outline" data-i18n="exportCsv">CSV एक्सपोर्ट</button>
-          </div>
-          <p id="dataInfo" class="muted"></p>
-        </div>
-      </details>
-
-      <details class="acc">
-        <summary data-i18n="s5">5. सुरक्षा व एडमिन</summary>
+        <summary data-i18n="s5">3. सुरक्षा व एडमिन</summary>
         <div class="acc-body">
           <label class="switch-row"><span data-i18n="undoOn">5 मिनट में Undo की अनुमति</span><input type="checkbox" id="setUndo"></label>
           <button id="openAdminSettingsBtn" type="button" class="btn btn-outline" data-i18n="adminLoginBtn">🔐 एडमिन पैनल (Admin Section)</button>
@@ -318,12 +292,12 @@
       </details>
 
       <details class="acc">
-        <summary data-i18n="s6">6. ऐप के बारे में</summary>
-        <div class="acc-body"><p class="muted">Booth Mitra v1.3 · Static web app (GitHub Pages) · localStorage</p></div>
+        <summary data-i18n="s6">4. ऐप के बारे में</summary>
+        <div class="acc-body"><p class="muted">Booth Mitra v1.4 · Static web app (GitHub Pages) · localStorage</p></div>
       </details>
     </section>
 
-    <!-- Screen 8: Admin Panel -->
+    <!-- Screen 8: Admin Panel (Voter Data Source & CSV Import/Export live here) -->
     <section class="screen" id="screen8" data-title="adminTitle">
       <div class="card stats3">
         <div><small data-i18n="totalVoters">कुल वोटर</small><b id="admTotal">0</b></div>
@@ -332,13 +306,15 @@
       </div>
 
       <div class="card">
-        <h3 data-i18n="adminSheetTitle">1. मास्टर डेटा व Google Sheet सिंक</h3>
+        <h3 data-i18n="adminSheetTitle">1. वोटर डेटा सोर्स व Google Sheet सिंक</h3>
         <label for="admSheetUrl" data-i18n="sheetUrl">Google Sheet (Publish to web → CSV) लिंक</label>
         <input id="admSheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv">
         <div class="grid2">
           <button id="admReloadSheetBtn" type="button" class="btn btn-primary" data-i18n="adminReloadBtn">ताज़ा डेटा लोड करें</button>
           <button id="admExportCsvBtn" type="button" class="btn btn-outline" data-i18n="exportCsv">CSV एक्सपोर्ट</button>
         </div>
+        <label for="csvInput" data-i18n="csvFile">CSV फ़ाइल इम्पोर्ट</label>
+        <input id="csvInput" type="file" accept=".csv,text/csv">
         <p id="admDataMeta" class="muted"></p>
       </div>
 
@@ -355,6 +331,9 @@
         <input id="admPost" type="text">
         <label for="admFooter" data-i18n="footer">पर्ची का फुटर संदेश</label>
         <textarea id="admFooter" rows="2"></textarea>
+        <label class="switch-row"><span data-i18n="showCand">पर्ची पर उम्मीदवार नाम दिखाएँ</span><input type="checkbox" id="setShowCand"></label>
+        <label for="setHelpline" data-i18n="helpline">हेल्पलाइन नंबर</label>
+        <div class="grid2"><input id="setHelpline" type="tel" placeholder="Control room"><a id="callHelpline" class="btn btn-outline" href="#" data-i18n="call">कॉल करें</a></div>
         <button id="admSaveSlipBtn" type="button" class="btn btn-primary" data-i18n="adminSaveSlip">पर्ची सेटिंग सेव करें</button>
       </div>
 
@@ -417,6 +396,6 @@
   </div>
   <div id="toast" class="toast hidden"></div>
 </div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
