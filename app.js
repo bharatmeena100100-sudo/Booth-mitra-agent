@@ -494,13 +494,22 @@
   function initEmailJsClient() {
     try {
       if (window.emailjs && typeof window.emailjs.init === 'function') {
-        window.emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+        window.emailjs.init(EMAILJS_CONFIG.publicKey);
         return true;
       }
       return false;
     } catch (e) {
       return false;
     }
+  }
+
+  function formatEmailJsError(err) {
+    if (!err) return 'Unknown error';
+    var parts = [];
+    if (err.status) parts.push('HTTP ' + err.status);
+    if (err.text) parts.push(String(err.text));
+    else if (err.message) parts.push(String(err.message));
+    return parts.length ? parts.join(' — ') : String(err);
   }
 
   function sendAdminPasswordOtp(newPinValue, targetEmail) {
@@ -512,7 +521,7 @@
     initEmailJsClient();
 
     if (!window.emailjs || typeof window.emailjs.send !== 'function') {
-      return Promise.reject(new Error('EmailJS SDK not loaded'));
+      return Promise.reject(new Error('EmailJS SDK not loaded (check index.html)'));
     }
 
     return window.emailjs.send(
@@ -523,9 +532,7 @@
         otp_code: otpCode,
         app_name: 'Booth Mitra'
       },
-      {
-        publicKey: EMAILJS_CONFIG.publicKey
-      }
+      EMAILJS_CONFIG.publicKey
     ).then(function () {
       pendingOtpState = {
         code: otpCode,
@@ -1950,9 +1957,10 @@
         if ($('admOtpInput')) $('admOtpInput').focus();
         showConfirmationBanner(secHost, M('otpSent') + ' (' + info.toEmail + ') — नीचे OTP डालकर कन्फ़र्म करें।', true);
         toast(M('otpSent'));
-      }).catch(function () {
+      }).catch(function (err) {
         $('admSavePinBtn').disabled = false;
-        showConfirmationBanner(secHost, M('otpErr'), false);
+        var reason = formatEmailJsError(err);
+        showConfirmationBanner(secHost, M('otpErr') + ' [' + reason + ']', false);
         toast(M('otpErr'));
       });
     });
