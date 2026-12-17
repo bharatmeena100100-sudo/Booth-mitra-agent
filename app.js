@@ -175,7 +175,7 @@
     call: ['कॉल करें', 'Call'],
     connMode: ['कनेक्शन मोड', 'Connection mode'],
     roomCode: ['रूम कोड', 'Room code'],
-    showCode: ['कोड दिखाएं / शेयर', 'Show / share code'],
+    showCode: ['नया कोड बनाएँ', 'New Room Code'],
     connect: ['कनेक्ट करें', 'Connect'],
     isolate: ['बूथ आइसोलेशन (केवल चुने बूथ का डेटा)', 'Booth isolation (selected booth only)'],
     forceOffline: ['ऑफलाइन मोड (टेस्ट)', 'Offline mode (test)'],
@@ -216,7 +216,9 @@
     loadErr: ['डेटा लोड नहीं हो सका', 'Could not load data'],
     imported: ['इम्पोर्ट पूरा:', 'Import done:'],
     isoBlock: ['दूसरे बूथ का डेटा आइसोलेशन के कारण रोका गया', 'Other-booth data blocked by isolation'],
-    connInfo: ['Firebase रूम कनेक्टेड। रूम कोड:', 'Firebase room connected. Room code:'],
+    connInfo: ['रूम से जुड़े। रूम कोड:', 'Connected to room:'],
+    newRoomMsg: ['नया रूम कोड तैयार:', 'New room code generated:'],
+    enterRoomErr: ['पहले रूम कोड डालें या जनरेट करें', 'Enter or generate a room code first'],
     confirmReset: ['सारा लोकल डेटा मिट जाएगा। जारी रखें?', 'All local data will be erased. Continue?'],
     copied: ['कॉपी हुआ', 'Copied'],
     adminBadPin: ['गलत एडमिन PIN', 'Incorrect Admin PIN'],
@@ -244,6 +246,7 @@
       forceOffline: false,
       conn: 'cloud',
       rooms: {},
+      activeRoom: '',
       lastSync: null,
       lastDup: null,
       sheetUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQHbgyL2RALVCgMay4l9fhm36XuRcL3HjA0LKttiDiiGF-XtJQKfTkiI_goyN64X2RFwCKZ0nTM3g92/pub?gid=1316841455&single=true&output=csv',
@@ -277,6 +280,7 @@
           if (!Array.isArray(S[k])) S[k] = [];
         });
         if (!S.rooms || typeof S.rooms !== 'object') S.rooms = {};
+        if (['Table A', 'Table B', 'Table C'].indexOf(S.desk) < 0) S.desk = 'Table A';
       }
     } catch (e) {
       S = defaults();
@@ -309,7 +313,7 @@
     return S.lang === 'en' ? p[1] : p[0];
   };
 
-  /* ---------- Firebase Realtime Database Sync ---------- */
+  /* ---------- Room Code & Firebase Realtime Database Sync ---------- */
   function initBoothFirebase() {
     try {
       if (!window.firebase) return null;
@@ -324,17 +328,42 @@
       return null;
     }
   }
+  function normalizeRoomCode(raw) {
+    return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  }
   function safeRoomKey(code) {
-    return String(code || 'DEFAULT').trim().toUpperCase().replace(/[.#$[\]/]/g, '_') || 'DEFAULT';
+    return normalizeRoomCode(code || 'DEFAULT').replace(/[.#$[\]/]/g, '_') || 'DEFAULT';
   }
   function safeVoterKey(id) {
     return String(id || '').trim().replace(/[.#$[\]/]/g, '_');
   }
+  function generateRoomCode() {
+    var b = boothNo(S.booth) || '0';
+    var pin = String(1000 + Math.floor(Math.random() * 9000));
+    var code = 'B' + b + '-' + pin;
+    S.rooms[b] = pin;
+    S.activeRoom = code;
+    save();
+    return code;
+  }
   function currentRoomCode() {
+    if (S.activeRoom) return normalizeRoomCode(S.activeRoom);
     if (!S.booth) return '';
     var b = boothNo(S.booth);
-    if (!S.rooms[b]) { S.rooms[b] = String(1000 + Math.floor(Math.random() * 9000)); save(); }
-    return 'B' + b + '-' + S.rooms[b];
+    if (!S.rooms[b]) S.rooms[b] = String(1000 + Math.floor(Math.random() * 9000));
+    S.activeRoom = 'B' + b + '-' + S.rooms[b];
+    return S.activeRoom;
+  }
+  function connectToRoomCode(rawCode, forceRebind) {
+    var clean = normalizeRoomCode(rawCode);
+    if (!clean) return '';
+    S.activeRoom = clean;
+    var m = clean.match(/^B(\d+)-/i);
+    if (m && m[1]) S.rooms[m[1]] = clean.split('-')[1] || S.rooms[m[1]] || '';
+    save();
+    if (forceRebind) listeningRoomCode = '';
+    bindRoomListener();
+    return clean;
   }
   function pushVoteRecord(item) {
     if (!item || !item.id || !isOnline()) return;
@@ -411,6 +440,9 @@
       var val = snap.val();
       if (val) applyRemoteVotesMap(val);
     });
+    db.ref('rooms/' + rk + '/votes').once('value').then(function (snap) {
+      if (snap.val()) applyRemoteVotesMap(snap.val());
+    }).catch(function () {});
   }
 
   /* ---------- data model ---------- */
@@ -947,7 +979,7 @@
     $('prevCompareBox').innerHTML = barRow(T('currLabel'), nv, total, pctS(nv, total)) + '<p class="muted">' + esc(T('prevLabel')) + ': ' + esc(T('noResult')) + '</p>';
   }
 
-  /* ---------- sync & sheet loader ---------- */
+  /* ---------- sync & room controls ---------- */
   function syncNow() {
     if (!isOnline()) { toast(M('offlineQ')); return; }
     var db = initBoothFirebase();
@@ -973,9 +1005,6 @@
       return;
     }
     S.queue = []; S.lastSync = Date.now(); save(); toast(M('synced')); refresh();
-  }
-  function roomCode() {
-    return currentRoomCode();
   }
   function exportTicks() {
     var b = boothNo(S.booth);
@@ -1023,16 +1052,56 @@
     }).catch(function () { toast(M('loadErr')); });
   }
 
-  /* ---------- screen 7: settings (no Voter Slip, no Voter Data Source) ---------- */
+  /* ---------- screen 7: settings (Room Code Input + Desk A/B/C + Live Sync) ---------- */
+  function ensureRoomControlsInSettings() {
+    var roomEl = $('roomCode');
+    if (!roomEl || $('roomCodeInput')) return;
+    var host = roomEl.parentNode;
+    if (!host) return;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'card';
+    wrap.style.marginTop = '8px';
+    wrap.innerHTML =
+      '<label for="roomCodeInput">' + esc(T('roomCode')) + ' (Device A / B / C)</label>' +
+      '<input id="roomCodeInput" type="text" placeholder="जैसे B1-4829" style="text-transform:uppercase">' +
+      '<label style="margin-top:8px">' + esc(T('desk')) + '</label>' +
+      '<div class="chips" id="deskChips">' +
+        '<button type="button" class="chip" data-desk="Table A">Table A</button>' +
+        '<button type="button" class="chip" data-desk="Table B">Table B</button>' +
+        '<button type="button" class="chip" data-desk="Table C">Table C</button>' +
+      '</div>' +
+      '<p class="muted" id="roomLiveStatus" style="margin-top:6px"></p>';
+
+    host.parentNode.insertBefore(wrap, host.nextSibling);
+
+    qsa('#deskChips [data-desk]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        S.desk = btn.dataset.desk;
+        save();
+        renderSettings();
+        toast(S.desk);
+      });
+    });
+  }
   function renderSettings() {
+    ensureRoomControlsInSettings();
     $('setLarge').checked = !!S.large;
     $('setLock').checked = !!S.lock;
     $('setOffline').checked = !!S.forceOffline;
     $('setUndo').checked = !!S.undoOn;
     qsa('#setConn [data-conn]').forEach(function (b) { b.classList.toggle('active', b.dataset.conn === S.conn); });
+    qsa('#deskChips [data-desk]').forEach(function (b) { b.classList.toggle('active', b.dataset.desk === S.desk); });
+
     var bn = boothNo(S.booth);
     $('isoBanner').textContent = S.lock ? T('locked') + ' ' + bn + ' • ' + T('isolate').split('(')[0] : T('isolate');
-    $('roomCode').textContent = S.booth ? roomCode() : '—';
+    var code = currentRoomCode();
+    $('roomCode').textContent = code || '—';
+    if ($('roomCodeInput')) $('roomCodeInput').value = code || '';
+    if ($('roomLiveStatus')) {
+      $('roomLiveStatus').textContent = 'Active Room: ' + (code || '—') + ' · Desk: ' + S.desk + (isOnline() ? ' · Firebase Connected' : ' · Offline');
+    }
+
     var d = { 'Table A': 0, 'Table B': 0, 'Table C': 0 };
     scoped().forEach(function (v) { if (v.status === 'Voted' && d[v.desk] !== undefined) d[v.desk]++; });
     $('devices').textContent = 'A: ' + d['Table A'] + ' | B: ' + d['Table B'] + ' | C: ' + d['Table C'];
@@ -1165,16 +1234,26 @@
       $('callHelpline').href = S.slip.helpline ? 'tel:' + S.slip.helpline.replace(/[^\d+]/g, '') : '#';
     });
     qsa('#setConn [data-conn]').forEach(function (b) { b.addEventListener('click', function () { S.conn = b.dataset.conn; save(); renderSettings(); }); });
+
+    /* डिवाइस A नया कोड बनाएगा, डिवाइस B/C कोड भरकर कनेक्ट दबाएंगे */
     if ($('showRoomBtn')) $('showRoomBtn').addEventListener('click', function () {
-      var code = S.booth ? roomCode() : '—';
-      openModal({ title: T('roomCode'), body: '<p>' + esc(M('connInfo')) + '</p><p><b>' + esc(code) + '</b></p>', ok: null });
+      var code = generateRoomCode();
+      connectToRoomCode(code, true);
+      S.lastSync = Date.now();
+      save();
+      renderSettings();
+      toast(M('newRoomMsg') + ' ' + code);
     });
     if ($('connectRoomBtn')) $('connectRoomBtn').addEventListener('click', function () {
-      var code = S.booth ? roomCode() : '—';
-      listeningRoomCode = '';
-      bindRoomListener();
-      S.lastSync = Date.now(); save(); renderSettings(); toast(M('connInfo') + ' ' + code);
+      var inp = $('roomCodeInput');
+      var typed = inp ? inp.value : '';
+      var code = connectToRoomCode(typed || currentRoomCode(), true);
+      if (!code) { toast(M('enterRoomErr')); return; }
+      syncNow();
+      renderSettings();
+      toast(M('connInfo') + ' ' + code);
     });
+
     if ($('setLock')) $('setLock').addEventListener('change', function () { S.lock = this.checked; save(); renderSettings(); });
     if ($('setOffline')) $('setOffline').addEventListener('change', function () {
       S.forceOffline = this.checked; save(); setBadge(); renderSettings();
