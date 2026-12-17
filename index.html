@@ -163,7 +163,7 @@
     <!-- Screen 6: Live Turnout -->
     <section class="screen" id="screen6" data-title="turnoutTitle">
       <div class="turnout-top-bar">
-        <span class="badge badge-ok" id="syncAutoBadge">Sync 10s</span>
+        <span class="badge badge-ok" id="syncAutoBadge">Live Sync</span>
         <button id="syncTurnoutBtn" type="button" class="btn btn-small" data-i18n="syncNow">Sync Now</button>
       </div>
 
@@ -293,7 +293,7 @@
 
       <details class="acc">
         <summary data-i18n="s6">4. ऐप के बारे में</summary>
-        <div class="acc-body"><p class="muted">Booth Mitra v1.4 · Static web app (GitHub Pages) · localStorage</p></div>
+        <div class="acc-body"><p class="muted">Booth Mitra v1.5 · Static web app (GitHub Pages) · Firebase Realtime Sync</p></div>
       </details>
     </section>
 
@@ -396,6 +396,8 @@
   </div>
   <div id="toast" class="toast hidden"></div>
 </div>
-<script src="app.js?v=7"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
