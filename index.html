@@ -7,22 +7,17 @@
 <title>बूथ मित्र | Booth Mitra</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="app">
 
-  <!-- App bar (hidden on splash) -->
+  <!-- App bar (no theme/language controls here; only on Home/Login & Settings) -->
   <header id="appbar" class="appbar hidden">
     <button id="backBtn" class="icon-btn hidden" type="button" aria-label="Back">‹</button>
     <div class="logo-mark" aria-hidden="true">✔</div>
     <h1 id="barTitle">बूथ मित्र</h1>
     <span id="barBadge" class="badge badge-ok hidden">Online</span>
-    <button id="themeToggleBtn" type="button" class="bar-icon-btn" aria-label="Theme" title="थीम व रंग">🎨</button>
-    <div class="lang-switch" id="langSwitch">
-      <button type="button" class="lang-btn" data-lang="hi">हिंदी</button>
-      <button type="button" class="lang-btn" data-lang="en">EN</button>
-    </div>
   </header>
 
   <main id="screens">
@@ -38,32 +33,43 @@
       </div>
     </section>
 
-    <!-- Screen 1: Clean Login -->
+    <!-- Screen 1: Home / Login (Theme & Language allowed here) -->
     <section class="screen" id="screen1" data-title="appName">
+      <div class="home-prefs card">
+        <div class="lang-switch" id="homeLangSwitch">
+          <button type="button" class="lang-btn" data-lang="hi">हिंदी</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <button id="homeThemeBtn" type="button" class="btn btn-outline btn-small" data-i18n="openThemeBtn">🎨 थीम</button>
+      </div>
+
       <div class="brand-block">
         <h2 class="brand" data-i18n="appName">बूथ मित्र</h2>
         <p data-i18n="tagline">चुनाव बूथ प्रबंधन प्रणाली</p>
       </div>
+
       <div class="card">
         <h3 data-i18n="agentLogin">एजेंट लॉगिन</h3>
         <form id="loginForm" novalidate>
-          <label for="loginMobile" data-i18n="mobile">मोबाइल नंबर (+91)</label>
-          <input id="loginMobile" type="tel" inputmode="numeric" maxlength="10" data-i18n-ph="mobilePh" placeholder="10 अंकों का नंबर">
-          <div class="or" data-i18n="or">या</div>
-          <label for="loginEmail" data-i18n="email">ईमेल आईडी</label>
-          <input id="loginEmail" type="email" placeholder="agent@example.com">
+          <label for="loginId" data-i18n="loginIdLabel">मोबाइल नंबर (10 अंक) या ईमेल आईडी</label>
+          <input id="loginId" type="text" autocomplete="username" placeholder="98XXXXXXXX या agent@example.com">
+          <label for="loginPassword" data-i18n="passwordLabel">पासवर्ड</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="अपना पासवर्ड दर्ज करें">
           <p id="loginError" class="error hidden"></p>
           <button id="loginBtn" type="submit" class="btn btn-primary" data-i18n="login">लॉगिन करें</button>
         </form>
-        <button id="demoBtn" type="button" class="btn btn-demo" data-i18n="demo">डेमो मोड (बिना लॉगिन)</button>
+        <button id="forgotPassBtn" type="button" class="btn btn-outline" data-i18n="forgotPassword">पासवर्ड भूल गए? OTP से रीसेट करें</button>
+        <button id="demoBtn" type="button" class="btn btn-demo hidden" data-i18n="demo">रजिस्ट्रेशन आवश्यक</button>
       </div>
-      <button id="goReg" type="button" class="btn btn-outline" data-i18n="newAgent">नया एजेंट रजिस्ट्रेशन? फॉर्म भरें</button>
-      <button id="openAdminLoginBtn" type="button" class="btn btn-outline" data-i18n="adminLoginBtn">🔐 एडमिन पैनल (Admin Section)</button>
+      <button id="goReg" type="button" class="btn btn-outline" data-i18n="newAgent">नया रजिस्ट्रेशन</button>
+      <button id="openAdminLoginBtn" type="button" class="btn btn-outline" data-i18n="adminLoginBtn">🔐 एडमिन पैनल</button>
     </section>
 
     <!-- Screen 2: Registration -->
     <section class="screen" id="screen2" data-title="newAgentTitle">
       <p class="muted" data-i18n="allRequired">सभी फील्ड अनिवार्य हैं</p>
+      <div id="regDuplicateBanner" class="banner hidden"></div>
+      <div id="regSubmittedBox" class="card hidden"></div>
       <form id="regForm" novalidate>
         <label for="regName" data-i18n="fullName">पूरा नाम</label>
         <input id="regName" type="text" data-i18n-ph="namePh" placeholder="केवल अक्षर">
@@ -71,6 +77,10 @@
         <input id="regMobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10 अंक">
         <label for="regEmail" data-i18n="email">ईमेल आईडी</label>
         <input id="regEmail" type="email" placeholder="valid email">
+        <div class="grid2">
+          <div><label for="regPassword" data-i18n="regPassLabel">पासवर्ड (कम से कम 6)</label><input id="regPassword" type="password" autocomplete="new-password" placeholder="Password"></div>
+          <div><label for="regConfirmPassword" data-i18n="regConfirmLabel">पासवर्ड कन्फ़र्म करें</label><input id="regConfirmPassword" type="password" autocomplete="new-password" placeholder="Confirm"></div>
+        </div>
         <label for="regRef" data-i18n="refBy">रेफरेंस / किसके माध्यम से</label>
         <input id="regRef" type="text" data-i18n-ph="refPh" placeholder="प्रभारी का नाम">
         <div class="grid2">
@@ -82,10 +92,13 @@
           <div><label for="regBooth" data-i18n="allotBooth">आवंटित बूथ</label><input id="regBooth" type="text" inputmode="numeric" data-i18n-ph="boothPh" placeholder="बूथ नं."></div>
           <div><label for="regWard" data-i18n="ward">वार्ड</label><input id="regWard" type="text" inputmode="numeric" data-i18n-ph="wardPh" placeholder="वार्ड नं."></div>
         </div>
-        <label for="regDesk" data-i18n="desk">डेस्क / टेबल</label>
-        <select id="regDesk"><option>Table A</option><option>Table B</option><option>Table C</option></select>
+        <label for="regDesk" data-i18n="deskLabel">डेस्क / टेबल (Table के आगे नाम लिखें)</label>
+        <div class="table-prefix-row">
+          <span class="table-prefix">Table</span>
+          <input id="regDeskName" type="text" placeholder="जैसे रामू जी या Gate-1" value="A">
+        </div>
         <p id="regError" class="error hidden"></p>
-        <button id="regSubmit" type="submit" class="btn btn-primary" data-i18n="submitReq">रिक्वेस्ट सबमिट करें</button>
+        <button id="regSubmit" type="submit" class="btn btn-primary" data-i18n="sendOtpRegister">OTP भेजें व रजिस्ट्रेशन करें</button>
       </form>
       <div class="row-card"><span data-i18n="approvalStatus">अप्रूवल स्टेटस</span><span id="regStatus" class="badge badge-warn">Pending</span></div>
     </section>
@@ -106,10 +119,9 @@
       <div class="card stats3">
         <div><small data-i18n="totalVoters">कुल वोटर</small><b id="stTotal">0</b></div>
         <div><small data-i18n="voted">वोट पड़े</small><b id="stVoted" class="accent">0 (0%)</b></div>
-        <div><small>A/B/C</small><b id="stABC">0/0/0</b></div>
+        <div><small id="stTablesLabel">Tables</small><b id="stABC">0</b></div>
       </div>
 
-      <!-- Single-Ward Selector Bar -->
       <div class="ward-bar-wrap">
         <div id="quickWardBar" class="chips scroll"></div>
       </div>
@@ -175,7 +187,6 @@
         <button type="button" class="chip" data-ttab="analytics" data-i18n="tabAnalytics">विश्लेषण</button>
       </div>
 
-      <!-- Summary block -->
       <div id="ttabSummary" class="ttab-pane">
         <div class="card">
           <small data-i18n="totalCast">कुल वोट पड़े</small>
@@ -188,38 +199,30 @@
           <div class="card center"><small data-i18n="voted">वोट पड़े</small><b id="tvCardVoted">0</b></div>
           <div class="card center"><small data-i18n="remaining">बाकी</small><b id="tvCardRemain">0</b></div>
         </div>
-        <div class="grid3">
-          <div class="card center"><small>Table A</small><b id="tvA">0</b></div>
-          <div class="card center"><small>Table B</small><b id="tvB">0</b></div>
-          <div class="card center"><small>Table C</small><b id="tvC">0</b></div>
-        </div>
+        <div id="turnoutTableGrid" class="grid2"></div>
         <div id="dupBanner" class="banner hidden"></div>
         <div class="row-card"><span>Pending sync</span><span id="pendingSync" class="badge badge-warn">0</span></div>
         <h3 data-i18n="recent">हाल की एंट्री</h3>
         <div id="recentList"></div>
       </div>
 
-      <!-- Gender block -->
       <div id="ttabGender" class="ttab-pane hidden">
         <h3 data-i18n="byGender">लिंग के अनुसार</h3>
         <div class="card" id="genderChart"></div>
         <div class="grid2" id="genderTurnout"></div>
       </div>
 
-      <!-- Age block -->
       <div id="ttabAge" class="ttab-pane hidden">
         <h3 data-i18n="byAge">आयु वर्ग के अनुसार</h3>
         <div class="card" id="ageChart"></div>
         <div class="grid3" id="ageCards"></div>
       </div>
 
-      <!-- Ward block -->
       <div id="ttabWard" class="ttab-pane hidden">
         <h3 data-i18n="wardTurnout">वार्ड-वार मतदान</h3>
         <div class="card table-wrap"><table id="wardTable"></table></div>
       </div>
 
-      <!-- Additional analytics block -->
       <div id="ttabAnalytics" class="ttab-pane hidden">
         <h3 data-i18n="extraAnalytics">अतिरिक्त विश्लेषण</h3>
         <div class="card">
@@ -234,9 +237,8 @@
       </div>
     </section>
 
-    <!-- Screen 7: Settings (Voter Slip & Voter Data Source removed — Admin only) -->
+    <!-- Screen 7: Settings (Theme & Language allowed here) -->
     <section class="screen" id="screen7" data-title="settingsTitle">
-
       <details class="acc">
         <summary data-i18n="s1">1. भाषा व डिस्प्ले</summary>
         <div class="acc-body">
@@ -264,7 +266,7 @@
           </div>
           <div class="row-card"><span data-i18n="roomCode">रूम कोड</span><b id="roomCode" class="code">—</b></div>
           <div class="grid2">
-            <button id="showRoomBtn" type="button" class="btn btn-outline" data-i18n="showCode">कोड दिखाएं / शेयर</button>
+            <button id="showRoomBtn" type="button" class="btn btn-outline" data-i18n="showCode">नया कोड बनाएँ</button>
             <button id="connectRoomBtn" type="button" class="btn btn-primary" data-i18n="connect">कनेक्ट करें</button>
           </div>
           <label class="switch-row"><span data-i18n="isolate">बूथ आइसोलेशन (केवल चुने बूथ का डेटा)</span><input type="checkbox" id="setLock"></label>
@@ -285,7 +287,7 @@
         <summary data-i18n="s5">3. सुरक्षा व एडमिन</summary>
         <div class="acc-body">
           <label class="switch-row"><span data-i18n="undoOn">5 मिनट में Undo की अनुमति</span><input type="checkbox" id="setUndo"></label>
-          <button id="openAdminSettingsBtn" type="button" class="btn btn-outline" data-i18n="adminLoginBtn">🔐 एडमिन पैनल (Admin Section)</button>
+          <button id="openAdminSettingsBtn" type="button" class="btn btn-outline" data-i18n="adminLoginBtn">🔐 एडमिन पैनल</button>
           <button id="logoutBtn" type="button" class="btn btn-outline" data-i18n="logout">लॉग आउट</button>
           <button id="resetBtn" type="button" class="btn btn-danger" data-i18n="reset">सारा लोकल डेटा रीसेट करें</button>
         </div>
@@ -293,16 +295,16 @@
 
       <details class="acc">
         <summary data-i18n="s6">4. ऐप के बारे में</summary>
-        <div class="acc-body"><p class="muted">Booth Mitra v1.5 · Static web app (GitHub Pages) · Firebase Realtime Sync</p></div>
+        <div class="acc-body"><p class="muted">Booth Mitra v1.8 · Static web app (GitHub Pages) · Firebase Realtime Sync</p></div>
       </details>
     </section>
 
-    <!-- Screen 8: Admin Panel (Voter Data Source & CSV Import/Export live here) -->
+    <!-- Screen 8: Admin Panel -->
     <section class="screen" id="screen8" data-title="adminTitle">
       <div class="card stats3">
         <div><small data-i18n="totalVoters">कुल वोटर</small><b id="admTotal">0</b></div>
         <div><small data-i18n="voted">वोट पड़े</small><b id="admVoted" class="accent">0</b></div>
-        <div><small data-i18n="adminReqCount">एजेंट रिक्वेस्ट</small><b id="admReqCount">0</b></div>
+        <div><small data-i18n="adminReqCount">रजिस्ट्रेशन</small><b id="admReqCount">0</b></div>
       </div>
 
       <div class="card">
@@ -319,8 +321,13 @@
       </div>
 
       <div class="card">
-        <h3 data-i18n="adminReqTitle">2. एजेंट अप्रूवल रिक्वेस्ट</h3>
+        <h3 data-i18n="adminReqTitle">2. रजिस्ट्रेशन मंज़ूरी</h3>
         <div id="admReqList"></div>
+      </div>
+
+      <div class="card">
+        <h3>2b. सक्रिय टेबल लॉक नियंत्रण</h3>
+        <div id="admTableLocksList"></div>
       </div>
 
       <div class="card">
@@ -342,7 +349,7 @@
         <label for="admNewPin" data-i18n="adminNewPinLabel">नया एडमिन कोड / पासवर्ड</label>
         <div class="grid2">
           <input id="admNewPin" type="text" placeholder="नया कोड या पासवर्ड लिखें">
-          <button id="admSavePinBtn" type="button" class="btn btn-outline" data-i18n="adminSavePin">OTP भेजें व पासवर्ड बदलें</button>
+          <button id="admSavePinBtn" type="button" class="btn btn-outline" data-i18n="adminSavePin">OTP भेजें व बदलें</button>
         </div>
         <div class="grid2">
           <button id="admOpenSearchBtn" type="button" class="btn btn-outline" data-i18n="openSearch">स्मार्ट सर्च खोलें</button>
@@ -359,7 +366,35 @@
     <button type="button" data-go="7"><span>☰</span><b data-i18n="navSettings">सेटिंग</b></button>
   </nav>
 
-  <!-- Dedicated Theme & Colour Palette Modal -->
+  <!-- OTP & Self-Service Forgot Password Modal -->
+  <div id="otpModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="dropdown-head">
+        <h3 id="otpModalTitle">OTP सत्यापन</h3>
+        <button id="otpModalClose" type="button" class="link-mini" data-i18n="close">बंद करें</button>
+      </div>
+      <div class="otp-meta-bar">
+        <span id="otpValidityBadge" class="badge badge-ok">वैध: 10:00</span>
+        <span id="otpResendBadge" class="badge badge-warn">Resend: 60s</span>
+      </div>
+      <p id="otpModalDesc" class="muted"></p>
+      <label for="otpModalInput">6-अंकों का OTP</label>
+      <input id="otpModalInput" type="text" maxlength="6" inputmode="numeric" placeholder="123456">
+      <div id="otpResetPassFields" class="hidden">
+        <label for="otpNewPass">नया पासवर्ड (कम से कम 6)</label>
+        <input id="otpNewPass" type="password" placeholder="New password">
+        <label for="otpConfirmPass">नया पासवर्ड कन्फ़र्म करें</label>
+        <input id="otpConfirmPass" type="password" placeholder="Confirm new password">
+      </div>
+      <p id="otpModalStatus" class="otp-status muted"></p>
+      <div class="grid2">
+        <button id="otpResendBtn" type="button" class="btn btn-outline" disabled>OTP दोबारा भेजें (60s)</button>
+        <button id="otpSubmitBtn" type="button" class="btn btn-primary">सत्यापित करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Theme Modal -->
   <div id="themeModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-box">
       <div class="dropdown-head">
@@ -399,6 +434,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
