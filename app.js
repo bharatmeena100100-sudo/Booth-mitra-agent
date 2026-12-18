@@ -675,16 +675,36 @@
     bindRoomListener(); startHeartbeat();
     return clean;
   }
+  function queueVoteFallback(entry) {
+    if (!entry || !entry.id) return;
+    S.queue = S.queue.filter(function (q) { return q.id !== entry.id; });
+    S.queue.push(entry);
+    save();
+    if ($('pendingSync')) $('pendingSync').textContent = S.queue.length;
+    if ($('queueCount')) $('queueCount').textContent = S.queue.length + ' pending';
+  }
   function pushVoteRecord(item) {
-    if (!item || !item.id || !isOnline() || !S.roomConnected) return;
-    var db = initBoothFirebase(); if (!db) return;
+    if (!item || !item.id) return;
     var rk = safeRoomKey(item.room || currentRoomCode() || ('B' + (item.b || boothNo(S.booth) || '0')));
-    var vk = safeVoterKey(item.id); if (!rk || !vk) return;
-    db.ref('rooms/' + rk + '/votes/' + vk).set({
+    var vk = safeVoterKey(item.id);
+    var payload = {
       id: item.id, status: item.status || 'Voted', desk: item.desk || S.desk || 'Table A', ts: item.ts || Date.now(), agent: item.agent || S.agent || ''
-    }).then(function () {
+    };
+    if (!isOnline() || !S.roomConnected || !rk || !vk) {
+      queueVoteFallback(Object.assign({ type: item.status === 'Pending' ? 'undo' : 'mark', b: item.b || boothNo(S.booth), room: rk }, item));
+      return;
+    }
+    var db = initBoothFirebase();
+    if (!db) {
+      queueVoteFallback(Object.assign({ type: item.status === 'Pending' ? 'undo' : 'mark', b: item.b || boothNo(S.booth), room: rk }, item));
+      return;
+    }
+    db.ref('rooms/' + rk + '/votes/' + vk).set(payload).then(function () {
       S.lastSync = Date.now(); save(); if ($('lastSync')) $('lastSync').textContent = timeS(S.lastSync);
-    }).catch(function () {});
+    }).catch(function () {
+      queueVoteFallback(Object.assign({ type: item.status === 'Pending' ? 'undo' : 'mark', b: item.b || boothNo(S.booth), room: rk }, item));
+      toast(M('offlineQ'));
+    });
   }
   function applyRemoteVotesMap(remoteVotes) {
     if (!remoteVotes || typeof remoteVotes !== 'object' || !S.voters.length) return;
@@ -820,7 +840,8 @@
   }
   function syncDraftFromActive() { ui.draftWard = String(S.ward == null ? '' : S.ward); ui.draftStatus = ui.status; ui.draftAge = ui.age; ui.draftGender = ui.gender; }
   function setVoters(rows, keepLogs) {
-    S.voters = rows; S.queue = [];
+    var savedQueue = Array.isArray(S.queue) ? S.queue.slice() : [];
+    S.voters = rows; S.queue = savedQueue;
     var booths = boothList(); if (booths.indexOf(S.booth) < 0) S.booth = booths[0] || '';
     S.ward = ''; ensureSingleWard(); syncDraftFromActive();
     if (!keepLogs) rebuildLogs(); save(); bindRoomListener();
@@ -886,7 +907,7 @@
     if (applyingRemote) return;
     var entry = { type: type, status: type === 'mark' ? 'Voted' : 'Pending', id: v.id, desk: type === 'mark' ? (v.desk || S.desk) : '', ts: type === 'mark' ? (v.votedAt || Date.now()) : Date.now(), b: boothNo(v.booth), room: currentRoomCode() };
     if (isOnline() && S.roomConnected) { S.lastSync = Date.now(); pushVoteRecord(entry); return; }
-    S.queue.push(entry);
+    queueVoteFallback(entry);
   }
   function mark(id) {
     var v = byId(id); if (!v) return;
@@ -1137,14 +1158,18 @@
     var db = initBoothFirebase(), code = currentRoomCode();
     if (S.roomConnected && db && code) {
       var rk = safeRoomKey(code); publishPresence();
-      if (S.queue.length) { S.queue.forEach(function (item) { pushVoteRecord(item); }); S.queue = []; }
+      if (S.queue.length) {
+        var pending = S.queue.slice();
+        S.queue = [];
+        pending.forEach(function (item) { pushVoteRecord(item); });
+      }
       db.ref('rooms/' + rk + '/votes').once('value').then(function (snap) {
         if (snap.val()) applyRemoteVotesMap(snap.val());
         S.lastSync = Date.now(); save(); toast(M('synced')); refresh();
       }).catch(function () { S.lastSync = Date.now(); save(); toast(M('synced')); refresh(); });
       return;
     }
-    S.queue = []; S.lastSync = Date.now(); save(); toast(M('synced')); refresh();
+    S.lastSync = Date.now(); save(); toast(M('synced')); refresh();
   }
   function exportTicks() {
     var b = boothNo(S.booth);
@@ -1170,6 +1195,21 @@
     var deskSummary = Object.keys(byDesk).map(function (k) { return k + ': +' + byDesk[k]; }).join(', ');
     toast(M('imported') + ' +' + added + (deskSummary ? ' (' + deskSummary + ')' : '') + ' · ' + dup + ' dup'); refresh();
   }
+  function mergeSheetVoters(freshRows, existingVoters) {
+    var prevById = {};
+    (existingVoters || []).forEach(function (v) {
+      if (v && v.id) prevById[v.id] = v;
+    });
+    return freshRows.map(function (row) {
+      var old = prevById[row.id];
+      if (old && old.status === 'Voted') {
+        row.status = 'Voted';
+        row.desk = old.desk || row.desk || 'Table A';
+        row.votedAt = old.votedAt || Date.now();
+      }
+      return row;
+    });
+  }
   function loadFromSheetUrl(url) {
     var clean = String(url || '').trim(); if (!clean) { toast(T('bad')); return; }
     S.sheetUrl = clean; save();
@@ -1177,7 +1217,8 @@
       .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); })
       .then(function (csvText) {
         var rows = votersFromCSV(csvText); if (!rows.length) { toast(M('loadErr')); return; }
-        setVoters(rows); S.lastSync = Date.now(); save(); toast(M('loaded') + ' ' + rows.length); refresh();
+        var merged = mergeSheetVoters(rows, S.voters);
+        setVoters(merged); S.lastSync = Date.now(); save(); toast(M('loaded') + ' ' + merged.length); refresh();
       }).catch(function () { toast(M('loadErr')); });
   }
 
@@ -1470,7 +1511,7 @@
     if ($('csvInput')) $('csvInput').addEventListener('change', function () {
       var file = this.files && this.files[0]; if (!file) return;
       var reader = new FileReader();
-      reader.onload = function () { var rows = votersFromCSV(reader.result); if (!rows.length) { toast(M('loadErr')); return; } setVoters(rows); toast(M('loaded') + ' ' + rows.length); refresh(); };
+      reader.onload = function () { var rows = votersFromCSV(reader.result); if (!rows.length) { toast(M('loadErr')); return; } setVoters(mergeSheetVoters(rows, S.voters)); toast(M('loaded') + ' ' + rows.length); refresh(); };
       reader.readAsText(file, 'UTF-8'); this.value = '';
     });
     if ($('admReqList')) $('admReqList').addEventListener('click', function (e) {
@@ -1511,7 +1552,8 @@
     });
     if ($('modalClose')) $('modalClose').addEventListener('click', closeModal);
     if ($('modalOk')) $('modalOk').addEventListener('click', function () { var fn = modalOk, val = $('modalText').value; closeModal(); if (fn) fn(val); });
-    window.addEventListener('online', setBadge); window.addEventListener('offline', setBadge);
+    window.addEventListener('online', function () { setBadge(); if (S.queue.length) syncNow(); });
+    window.addEventListener('offline', setBadge);
     window.addEventListener('beforeunload', function () { if (S.roomConnected) disconnectRoom(true); });
   }
 
