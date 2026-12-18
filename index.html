@@ -7,7 +7,7 @@
 <title>बूथ मित्र | Booth Mitra</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="app">
@@ -68,6 +68,8 @@
     <!-- Screen 2: Registration -->
     <section class="screen" id="screen2" data-title="newAgentTitle">
       <p class="muted" data-i18n="allRequired">सभी फील्ड अनिवार्य हैं</p>
+      <div id="regDuplicateBanner" class="banner hidden"></div>
+      <div id="regSubmittedBox" class="card hidden"></div>
       <form id="regForm" novalidate>
         <label for="regName" data-i18n="fullName">पूरा नाम</label>
         <input id="regName" type="text" data-i18n-ph="namePh" placeholder="केवल अक्षर">
@@ -293,7 +295,7 @@
 
       <details class="acc">
         <summary data-i18n="s6">4. ऐप के बारे में</summary>
-        <div class="acc-body"><p class="muted">Booth Mitra v1.7 · Static web app (GitHub Pages) · Firebase Realtime Sync</p></div>
+        <div class="acc-body"><p class="muted">Booth Mitra v1.8 · Static web app (GitHub Pages) · Firebase Realtime Sync</p></div>
       </details>
     </section>
 
@@ -432,6 +434,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
