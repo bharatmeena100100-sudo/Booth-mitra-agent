@@ -451,17 +451,23 @@
     if (!window.emailjs || typeof window.emailjs.send !== 'function') {
       return Promise.reject(new Error('EmailJS SDK not loaded'));
     }
+    var params = {
+      to_email: toMail,
+      email: toMail,
+      otp_code: code,
+      validity_minutes: '10',
+      purpose: purpose,
+      app_name: 'Booth Mitra'
+    };
     return window.emailjs.send(
       EMAILJS_CONFIG.serviceId,
       EMAILJS_CONFIG.templateId,
-      {
-        to_email: toMail,
-        otp_code: code,
-        validity_minutes: '10',
-        app_name: 'Booth Mitra — ' + purpose
-      },
+      params,
       EMAILJS_CONFIG.publicKey
-    ).then(function () { return code; });
+    ).then(function (res) {
+      console.info('[EmailJS OTP OK]', res && res.status, res && res.text);
+      return code;
+    });
   }
   function stopOtpCountdown() {
     if (otpCountdownTimer) { clearInterval(otpCountdownTimer); otpCountdownTimer = null; }
@@ -544,10 +550,13 @@
       $('otpModalInput').focus();
       toast('OTP भेज दिया गया है (10 मिनट मान्य)');
     }).catch(function (err) {
+      console.error('[EmailJS OTP FAIL]', err);
       if (!otpFlow) return;
+      otpFlow.code = '';
+      otpFlow.expiresAt = 0;
       otpFlow.resendUntil = Date.now() + OTP_RESEND_MS;
       startOtpCountdown();
-      var reason = (err && (err.text || err.message)) ? (' (' + (err.text || err.message) + ')') : '';
+      var reason = (err && (err.text || err.message)) ? (' — ' + (err.text || err.message)) : '';
       $('otpModalStatus').textContent = M('otpErrDetail') + reason;
       toast(M('otpErrDetail'));
     });
