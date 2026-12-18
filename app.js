@@ -33,8 +33,8 @@
   var remoteDevicesMap = {};
   var remoteTablesMap = {};
   var CLIENT_ID = 'DEV-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-  var pendingOtpState = null;
   var otpFlow = null;
+  var lastSubmittedReg = null;
 
   var KEY = 'boothMitra.v1';
   var UNDO_MS = 5 * 60 * 1000;
@@ -260,7 +260,7 @@
     confirmReset: ['सारा लोकल डेटा मिट जाएगा। जारी रखें?', 'All local data will be erased. Continue?'],
     copied: ['कॉपी हुआ', 'Copied'],
     adminBadPin: ['गलत एडमिन कोड / पासवर्ड', 'Incorrect Admin Code / Password'],
-    adminPinSaved: ['नया एडमिन कोड / पासवर्ड सेव व सिंक हो गया', 'New Admin Code / Password saved & synced'],
+    adminPinSaved: ['नया एडमिन कोड / पासवर्ड सुरक्षित (Hashed) व सिंक हो गया', 'New Admin Code / Password hashed & synced'],
     adminPinFormat: ['कम से कम 4 अक्षर/अंक का कोड या पासवर्ड डालें', 'Enter at least 4 characters'],
     otpSentPro: ['वन-टाइम वेरिफ़िकेशन कोड (OTP) आपके ईमेल पर भेज दिया गया है। यह कोड 10 मिनट तक मान्य रहेगा।', 'A one-time verification code (OTP) has been sent to your email. Valid for 10 minutes.'],
     otpErrDetail: ['OTP डिलीवर नहीं हो सका। Spam फ़ोल्डर जांचें या EmailJS टेम्पलेट/नेटवर्क सत्यापित करें।', 'OTP delivery failed. Check Spam folder or verify EmailJS template/network.'],
@@ -279,7 +279,8 @@
       lang: 'hi',
       large: false,
       session: null,
-      adminPin: createInitialAdminSecret(),
+      adminPinSalt: '',
+      adminPinHash: '',
       adminEmail: EMAILJS_CONFIG.defaultAdminEmail,
       voters: [],
       logs: [],
@@ -315,8 +316,17 @@
         S.theme = Object.assign(d.theme, o.theme || {});
         S.slip = Object.assign(d.slip, o.slip || {});
         if (S.lang !== 'hi' && S.lang !== 'en') S.lang = 'hi';
-        if (!String(S.adminPin || '').trim()) S.adminPin = createInitialAdminSecret();
         if (!String(S.adminEmail || '').trim()) S.adminEmail = EMAILJS_CONFIG.defaultAdminEmail;
+        // Migrate legacy plain-text adminPin if present, and never keep raw adminPin in S
+        if (o && String(o.adminPin || '').trim() && (!S.adminPinHash || !S.adminPinSalt)) {
+          var legacySalt = randomSalt();
+          S.adminPinSalt = legacySalt;
+          hashPassword(String(o.adminPin).trim(), legacySalt).then(function (h) {
+            S.adminPinHash = h;
+            save();
+          });
+        }
+        delete S.adminPin;
         ['voters', 'logs', 'queue', 'requests'].forEach(function (k) { if (!Array.isArray(S[k])) S[k] = []; });
         if (!Array.isArray(S.customTables) || !S.customTables.length) S.customTables = ['Table A', 'Table B', 'Table C'];
         if (!String(S.desk || '').trim()) S.desk = S.customTables[0] || 'Table A';
@@ -331,7 +341,7 @@
   var T = function (k) { var p = I18N[k] || MSG[k]; return p ? (S.lang === 'en' ? p[1] : p[0]) : k; };
   var M = function (k) { var p = MSG[k]; return p ? (S.lang === 'en' ? p[1] : p[0]) : k; };
 
-  /* ---------- Password Hashing (SHA-256 + Salt) ---------- */
+  /* ---------- Password & PIN Hashing (SHA-256 + Salt) ---------- */
   function randomSalt() {
     var arr = new Uint8Array(8);
     if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
@@ -350,12 +360,50 @@
     for (var i = 0; i < s.length; i++) h = ((h << 5) - h) + s.charCodeAt(i) | 0;
     return Promise.resolve('fb_' + (h >>> 0).toString(16));
   }
+  function ensureAdminPinInitialized() {
+    if (S.adminPinHash && S.adminPinSalt) return Promise.resolve();
+    var salt = randomSalt();
+    S.adminPinSalt = salt;
+    return hashPassword(createInitialAdminSecret(), salt).then(function (h) {
+      S.adminPinHash = h;
+      save();
+    });
+  }
+  function verifyAdminSecret(inputSecret) {
+    var val = String(inputSecret || '').trim();
+    if (!val) return Promise.resolve(false);
+    return ensureAdminPinInitialized().then(function () {
+      return hashPassword(val, S.adminPinSalt).then(function (computed) {
+        return computed === S.adminPinHash;
+      });
+    });
+  }
 
+  /* ---------- Duplicate Request Lookup ---------- */
   function findAgentRequest(contact) {
     var c = String(contact || '').trim().toLowerCase();
     for (var i = S.requests.length - 1; i >= 0; i--) {
       var r = S.requests[i];
       if (String(r.mobile || '').trim().toLowerCase() === c || String(r.email || '').trim().toLowerCase() === c) return r;
+    }
+    return null;
+  }
+  function findDuplicateRegistration(mobile, email) {
+    var m = String(mobile || '').trim().toLowerCase();
+    var e = String(email || '').trim().toLowerCase();
+    for (var i = S.requests.length - 1; i >= 0; i--) {
+      var r = S.requests[i];
+      if (!r) continue;
+      var rm = String(r.mobile || '').trim().toLowerCase();
+      var re = String(r.email || '').trim().toLowerCase();
+      var matchMobile = !!(m && rm === m);
+      var matchEmail = !!(e && re === e);
+      if (matchMobile || matchEmail) {
+        return {
+          request: r,
+          matchedBy: (matchMobile && matchEmail) ? 'मोबाइल और ईमेल दोनों' : (matchMobile ? 'मोबाइल नंबर' : 'ईमेल आईडी')
+        };
+      }
     }
     return null;
   }
@@ -369,6 +417,58 @@
     return false;
   }
 
+  /* ---------- Registration Submitted Card ---------- */
+  function renderRegistrationSubmittedView(req) {
+    var formEl = $('regForm');
+    var boxEl = $('regSubmittedBox');
+    var dupEl = $('regDuplicateBanner');
+    if (dupEl) dupEl.classList.add('hidden');
+    if (formEl) formEl.classList.add('hidden');
+    if (!boxEl) return;
+    lastSubmittedReg = req;
+    var st = req.status || 'Pending';
+    var badgeCls = st === 'Approved' ? 'badge-ok' : 'badge-warn';
+    boxEl.classList.remove('hidden');
+    boxEl.innerHTML =
+      '<div class="row-card" style="margin-bottom:8px">' +
+        '<b>रजिस्ट्रेशन अनुरोध सबमिट हो गया</b>' +
+        '<span class="badge ' + badgeCls + '">' + esc(st) + '</span>' +
+      '</div>' +
+      '<p class="muted">आपका OTP सत्यापित हो चुका है। एडमिन की मंज़ूरी के बाद आप लॉगिन कर सकेंगे।</p>' +
+      '<div class="vmeta"><b>Request ID:</b> ' + esc(req.id) + '</div>' +
+      '<div class="vmeta"><b>नाम:</b> ' + esc(req.name) + ' · <b>मोबाइल:</b> ' + esc(req.mobile) + '</div>' +
+      '<div class="vmeta"><b>ईमेल:</b> ' + esc(req.email) + '</div>' +
+      '<div class="vmeta"><b>बूथ / वार्ड:</b> ' + esc(req.booth) + ' / ' + esc(req.ward) + ' · <b>टेबल:</b> ' + esc(req.desk) + '</div>' +
+      '<div class="grid2" style="margin-top:12px">' +
+        '<button type="button" class="btn btn-primary" id="regGoLoginBtn">लॉगिन पेज पर जाएँ</button>' +
+        '<button type="button" class="btn btn-outline" id="regNewFormBtn">नया अनुरोध भरें</button>' +
+      '</div>';
+    if ($('regGoLoginBtn')) $('regGoLoginBtn').addEventListener('click', function () { show(1); });
+    if ($('regNewFormBtn')) $('regNewFormBtn').addEventListener('click', function () { resetRegistrationView(); });
+  }
+  function resetRegistrationView() {
+    var formEl = $('regForm');
+    var boxEl = $('regSubmittedBox');
+    var dupEl = $('regDuplicateBanner');
+    if (formEl) { formEl.reset(); formEl.classList.remove('hidden'); }
+    if (boxEl) boxEl.classList.add('hidden');
+    if (dupEl) dupEl.classList.add('hidden');
+    if ($('regStatus')) { $('regStatus').textContent = 'Pending'; $('regStatus').className = 'badge badge-warn'; }
+  }
+  function showDuplicateRegistrationBanner(dupInfo) {
+    var dupEl = $('regDuplicateBanner');
+    if (!dupEl || !dupInfo || !dupInfo.request) return;
+    var r = dupInfo.request;
+    var st = r.status || 'Pending';
+    dupEl.className = 'banner';
+    dupEl.innerHTML =
+      '<b>पहले से रजिस्ट्रेशन मौजूद है (' + esc(dupInfo.matchedBy) + ')</b><br>' +
+      'स्थिति: <b>' + esc(st) + '</b> · नाम: ' + esc(r.name) + ' · मोबाइल: ' + esc(r.mobile) + ' · ईमेल: ' + esc(r.email || '—') +
+      (st === 'Pending' ? '<br>यह अनुरोध अभी <b>Pending</b> है — दोबारा OTP भेजने की आवश्यकता नहीं है।' : '');
+    dupEl.classList.remove('hidden');
+    dupEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
   /* ---------- Firebase Init & Global Sync ---------- */
   function initBoothFirebase() {
     try {
@@ -378,11 +478,12 @@
       return boothDb;
     } catch (e) { return null; }
   }
-  function pushAdminPinToFirebase(pinValue, emailValue) {
+  function pushAdminPinToFirebase(pinSalt, pinHash, emailValue) {
     if (!isOnline()) return;
     var db = initBoothFirebase(); if (!db) return;
     db.ref('boothMitraGlobal/admin').set({
-      pin: String(pinValue || '').trim(),
+      pinSalt: String(pinSalt || '').trim(),
+      pinHash: String(pinHash || '').trim(),
       email: String(emailValue || S.adminEmail || EMAILJS_CONFIG.defaultAdminEmail).trim(),
       updatedAt: Date.now(), updatedBy: CLIENT_ID
     }).catch(function () {});
@@ -392,17 +493,35 @@
     var db = initBoothFirebase(); if (!db) return;
     db.ref('boothMitraGlobal/agentRequests').set(S.requests || []).catch(function () {});
   }
+  function applyRemoteAdminRecord(val) {
+    if (!val || typeof val !== 'object') return false;
+    var changed = false;
+    if (val.pinSalt && val.pinHash) {
+      if (val.pinSalt !== S.adminPinSalt || val.pinHash !== S.adminPinHash) {
+        S.adminPinSalt = String(val.pinSalt).trim();
+        S.adminPinHash = String(val.pinHash).trim();
+        changed = true;
+      }
+    } else if (val.pin && !S.adminPinHash) {
+      var salt = randomSalt();
+      S.adminPinSalt = salt;
+      hashPassword(String(val.pin).trim(), salt).then(function (h) { S.adminPinHash = h; save(); });
+      changed = true;
+    }
+    if (val.email && String(val.email).trim() !== String(S.adminEmail || '').trim()) {
+      S.adminEmail = String(val.email).trim();
+      changed = true;
+    }
+    return changed;
+  }
   function bindGlobalFirebaseSync() {
     if (!isOnline()) return;
     var db = initBoothFirebase(); if (!db) return;
     if (!adminPinRef) {
       adminPinRef = db.ref('boothMitraGlobal/admin');
       adminPinRef.on('value', function (snap) {
-        var val = snap.val(); if (!val || typeof val !== 'object') return;
-        var changed = false;
-        if (val.pin && String(val.pin).trim() !== String(S.adminPin || '').trim()) { S.adminPin = String(val.pin).trim(); changed = true; }
-        if (val.email && String(val.email).trim() !== String(S.adminEmail || '').trim()) { S.adminEmail = String(val.email).trim(); changed = true; }
-        if (changed) { save(); if (cur === 8) renderAdmin(); }
+        var val = snap.val();
+        if (applyRemoteAdminRecord(val)) { save(); if (cur === 8) renderAdmin(); }
       });
     }
     if (!agentRequestsRef) {
@@ -422,9 +541,7 @@
     bindGlobalFirebaseSync();
     return Promise.all([
       db.ref('boothMitraGlobal/admin').once('value').then(function (snap) {
-        var val = snap.val();
-        if (val && val.pin) S.adminPin = String(val.pin).trim();
-        if (val && val.email) S.adminEmail = String(val.email).trim();
+        applyRemoteAdminRecord(snap.val());
       }).catch(function () {}),
       db.ref('boothMitraGlobal/agentRequests').once('value').then(function (snap) {
         var val = snap.val(); if (!val) return;
@@ -539,7 +656,8 @@
     }
     $('otpResendBtn').disabled = true;
     $('otpModalStatus').textContent = 'OTP भेजा जा रहा है… कृपया प्रतीक्षा करें।';
-    sendOtpEmail(otpFlow.toEmail, otpFlow.mode === 'forgot' ? 'Password Reset' : 'New Registration').then(function (code) {
+    var purposeLabel = otpFlow.mode === 'forgot' ? 'Password Reset' : (otpFlow.mode === 'adminPin' ? 'Admin PIN Update' : 'New Registration');
+    sendOtpEmail(otpFlow.toEmail, purposeLabel).then(function (code) {
       if (!otpFlow) return;
       otpFlow.code = code;
       otpFlow.expiresAt = Date.now() + OTP_TTL_MS;
@@ -899,6 +1017,11 @@
     if ([3, 4, 5, 6, 7].indexOf(n) >= 0 && !hasValidSession()) n = 1;
     if (n === 8 && (!S.session || S.session.mode !== 'admin')) n = hasValidSession() ? 7 : 1;
     cur = n; if (n !== 4) ui.panelOpen = false; if (n === 7) collapseAllAccordions();
+    if (n === 2) {
+      if (lastSubmittedReg) renderRegistrationSubmittedView(lastSubmittedReg);
+      else resetRegistrationView();
+      if (isOnline()) syncGlobalDataNow();
+    }
     qsa('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen' + n); });
     $('appbar').classList.toggle('hidden', n === 0 || n === 1);
     $('backBtn').classList.toggle('hidden', [2, 5, 6, 7, 8].indexOf(n) < 0);
@@ -1163,7 +1286,7 @@
       if (isOnline()) syncGlobalDataNow().then(runForgot); else runForgot();
     });
 
-    if ($('goReg')) $('goReg').addEventListener('click', function (e) { e.preventDefault(); show(2); });
+    if ($('goReg')) $('goReg').addEventListener('click', function (e) { e.preventDefault(); lastSubmittedReg = null; show(2); });
     if ($('openAdminLoginBtn')) $('openAdminLoginBtn').addEventListener('click', promptAdminAccess);
     if ($('openAdminSettingsBtn')) $('openAdminSettingsBtn').addEventListener('click', promptAdminAccess);
 
@@ -1176,13 +1299,24 @@
       var desk = buildTableName(($('regDeskName').value || 'A').trim());
       if (!name || !/^\d{10}$/.test(mob) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || pass.length < 6 || !ref || !cand || !post || !booth || !ward) { toast(M('regErr')); return; }
       if (pass !== conf) { toast(M('passMismatch')); return; }
-      var salt = randomSalt();
-      hashPassword(pass, salt).then(function (passHash) {
-        openOtpModal({
-          mode: 'register', title: 'रजिस्ट्रेशन OTP सत्यापन', toEmail: em,
-          payload: { id: 'REQ-' + Date.now(), date: new Date().toISOString().slice(0, 10), name: name, mobile: mob, email: em, passSalt: salt, passHash: passHash, ref: ref, cand: cand, post: post, booth: booth, ward: ward, desk: desk, status: 'Pending' }
+
+      var proceedCheck = function () {
+        var dup = findDuplicateRegistration(mob, em);
+        if (dup) {
+          showDuplicateRegistrationBanner(dup);
+          toast('यह ' + dup.matchedBy + ' पहले से रजिस्टर्ड है (' + (dup.request.status || 'Pending') + ')');
+          return;
+        }
+        if ($('regDuplicateBanner')) $('regDuplicateBanner').classList.add('hidden');
+        var salt = randomSalt();
+        hashPassword(pass, salt).then(function (passHash) {
+          openOtpModal({
+            mode: 'register', title: 'रजिस्ट्रेशन OTP सत्यापन', toEmail: em,
+            payload: { id: 'REQ-' + Date.now(), date: new Date().toISOString().slice(0, 10), name: name, mobile: mob, email: em, passSalt: salt, passHash: passHash, ref: ref, cand: cand, post: post, booth: booth, ward: ward, desk: desk, status: 'Pending' }
+          });
         });
-      });
+      };
+      if (isOnline()) syncGlobalDataNow().then(proceedCheck); else proceedCheck();
     });
 
     if ($('otpModalClose')) $('otpModalClose').addEventListener('click', closeOtpModal);
@@ -1193,11 +1327,22 @@
       if (!otpFlow.code || Date.now() > otpFlow.expiresAt) { toast(M('otpExpired')); $('otpModalStatus').textContent = M('otpExpired'); return; }
       if (otpFlow.attempts >= MAX_OTP_ATTEMPTS) { toast(M('otpLocked')); $('otpModalStatus').textContent = M('otpLocked'); return; }
       if (entered !== otpFlow.code) { otpFlow.attempts++; toast(M('otpInvalid')); $('otpModalStatus').textContent = M('otpInvalid') + ' (' + otpFlow.attempts + '/' + MAX_OTP_ATTEMPTS + ')'; return; }
+
       if (otpFlow.mode === 'register') {
-        var newReq = otpFlow.payload; S.requests.push(newReq);
+        var newReq = otpFlow.payload;
+        var dup = findDuplicateRegistration(newReq.mobile, newReq.email);
+        closeOtpModal();
+        if (dup) {
+          showDuplicateRegistrationBanner(dup);
+          toast('यह अनुरोध पहले से मौजूद है (' + (dup.request.status || 'Pending') + ')');
+          return;
+        }
+        S.requests.push(newReq);
         if (S.customTables.indexOf(newReq.desk) < 0) S.customTables.push(newReq.desk);
-        S.desk = newReq.desk; S.agent = newReq.name; save(); pushAgentRequestsToFirebase();
-        $('regStatus').textContent = 'Pending'; $('regStatus').className = 'badge badge-warn'; closeOtpModal(); toast(M('regOk'));
+        S.desk = newReq.desk; S.agent = newReq.name;
+        save(); pushAgentRequestsToFirebase();
+        renderRegistrationSubmittedView(newReq);
+        toast(M('regOk'));
       } else if (otpFlow.mode === 'forgot') {
         var np = ($('otpNewPass').value || ''), cp = ($('otpConfirmPass').value || '');
         if (np.length < 6) { toast(M('regErr')); return; }
@@ -1205,6 +1350,17 @@
         var target = findAgentRequest(otpFlow.payload.contact); if (!target) { toast(M('notRegisteredErr')); return; }
         var newSalt = randomSalt();
         hashPassword(np, newSalt).then(function (newHash) { target.passSalt = newSalt; target.passHash = newHash; save(); pushAgentRequestsToFirebase(); closeOtpModal(); toast(M('resetDone')); });
+      } else if (otpFlow.mode === 'adminPin') {
+        var pinData = otpFlow.payload || {};
+        S.adminPinSalt = pinData.pinSalt;
+        S.adminPinHash = pinData.pinHash;
+        delete S.adminPin;
+        if ($('admNewPin')) $('admNewPin').value = '';
+        save();
+        pushAdminPinToFirebase(S.adminPinSalt, S.adminPinHash, S.adminEmail);
+        closeOtpModal();
+        renderAdmin();
+        toast(M('adminPinSaved'));
       }
     });
 
@@ -1251,23 +1407,21 @@
     if ($('admSavePinBtn')) $('admSavePinBtn').addEventListener('click', function () {
       var p = ($('admNewPin').value || '').trim(); if (p.length < 4) { toast(M('adminPinFormat')); return; }
       if (!isOnline()) { toast(M('offlineQ')); return; }
-      sendOtpEmail(S.adminEmail || EMAILJS_CONFIG.defaultAdminEmail, 'Admin PIN').then(function (code) {
-        pendingOtpState = { code: code, newPin: p, expiresAt: Date.now() + OTP_TTL_MS };
-        openModal({
-          title: 'Admin OTP (10 मिनट मान्य)', body: '<p>ईमेल पर आया 6-अंकों का OTP डालें:</p>', text: '', readonly: false, ok: 'Verify',
-          onOk: function (val) {
-            if (!pendingOtpState || Date.now() > pendingOtpState.expiresAt) { toast(M('otpExpired')); return; }
-            if (String(val || '').trim() !== pendingOtpState.code) { toast(M('otpInvalid')); return; }
-            S.adminPin = pendingOtpState.newPin; pendingOtpState = null; $('admNewPin').value = ''; save(); pushAdminPinToFirebase(S.adminPin, S.adminEmail); renderAdmin(); toast(M('adminPinSaved'));
-          }
+      var salt = randomSalt();
+      hashPassword(p, salt).then(function (pinHash) {
+        openOtpModal({
+          mode: 'adminPin',
+          title: 'Admin PIN OTP सत्यापन',
+          toEmail: S.adminEmail || EMAILJS_CONFIG.defaultAdminEmail,
+          payload: { pinSalt: salt, pinHash: pinHash }
         });
-      }).catch(function () { toast(M('otpErrDetail')); });
+      });
     });
     if ($('admOpenSearchBtn')) $('admOpenSearchBtn').addEventListener('click', function () { S.session = { mode: 'admin', at: Date.now() }; save(); show(4); });
     if ($('admResetBtn')) $('admResetBtn').addEventListener('click', function () { $('resetBtn').click(); });
 
     if ($('logoutBtn')) $('logoutBtn').addEventListener('click', function () { disconnectRoom(true); S.session = null; save(); show(1); });
-    if ($('resetBtn')) $('resetBtn').addEventListener('click', function () { openModal({ title: T('reset'), body: '<p>' + esc(M('confirmReset')) + '</p>', ok: T('reset'), onOk: function () { disconnectRoom(true); localStorage.removeItem(KEY); S = defaults(); save(); applyTheme(); applyI18n(); show(1); } }); });
+    if ($('resetBtn')) $('resetBtn').addEventListener('click', function () { openModal({ title: T('reset'), body: '<p>' + esc(M('confirmReset')) + '</p>', ok: T('reset'), onOk: function () { disconnectRoom(true); localStorage.removeItem(KEY); S = defaults(); lastSubmittedReg = null; ensureAdminPinInitialized().then(function () { save(); applyTheme(); applyI18n(); show(1); }); } }); });
     if ($('modalClose')) $('modalClose').addEventListener('click', closeModal);
     if ($('modalOk')) $('modalOk').addEventListener('click', function () { var fn = modalOk, val = $('modalText').value; closeModal(); if (fn) fn(val); });
     window.addEventListener('online', setBadge);
@@ -1279,12 +1433,18 @@
     syncGlobalDataNow();
     openModal({
       title: T('adminTitle'), body: '<p>' + esc(T('adminPinPrompt')) + '</p>', text: '', readonly: false, ok: T('login'),
-      onOk: function (val) { if (String(val || '').trim() === String(S.adminPin || '').trim()) { S.session = { mode: 'admin', at: Date.now() }; save(); show(8); } else toast(M('adminBadPin')); }
+      onOk: function (val) {
+        verifyAdminSecret(val).then(function (ok) {
+          if (ok) { S.session = { mode: 'admin', at: Date.now() }; save(); show(8); }
+          else toast(M('adminBadPin'));
+        });
+      }
     });
   }
 
   /* ---------- Init ---------- */
   load(); applyTheme(); applyI18n(); bindEvents(); initBoothFirebase(); initEmailJsClient();
+  ensureAdminPinInitialized();
   if (isOnline()) { bindGlobalFirebaseSync(); syncGlobalDataNow(); if (S.roomConnected) bindRoomListener(); }
   show(0);
   if (!S.voters.length && S.sheetUrl && isOnline()) loadFromSheetUrl(S.sheetUrl);
