@@ -36,11 +36,9 @@
   var CLIENT_ID = 'DEV-' + Math.random().toString(36).slice(2, 8).toUpperCase();
   var pendingOtpState = null;
 
-  /* ---------- Forgot Password OTP State ---------- */
   var forgotOtpState = null;
   var otpExpiryTimer = null;
 
-  /* ---------- helpers ---------- */
   var KEY = 'boothMitra.v1';
   var UNDO_MS = 5 * 60 * 1000;
   var PRESENCE_TTL_MS = 45 * 1000;
@@ -60,7 +58,6 @@
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   };
 
-  /* ---------- i18n: key: [hindi, english] ---------- */
   var I18N = {
     appName: ['बूथ मित्र', 'Booth Mitra'],
     tagline: ['चुनाव बूथ प्रबंधन प्रणाली', 'Election Booth Management System'],
@@ -209,7 +206,7 @@
     connect: ['कनेक्ट करें', 'Connect'],
     disconnect: ['डिस्कनेक्ट करें', 'Disconnect'],
     isolate: ['बूथ आइसोलेशन (केवल चुने बूथ का डेटा)', 'Booth isolation (selected booth only)'],
-    forceOffline: ['ऑफलाइन मोड (टेस्ट)', 'Offline mode (test)'],
+    forceOffline: ['ऑफ़लाइन मोड', 'Offline mode'],
     devices: ['सक्रिय जुड़े टेबल', 'Active connected tables'],
     lastSync: ['आख़िरी सिंक', 'Last sync'],
     syncNowFull: ['अभी सिंक करें (Sync Now)', 'Sync Now'],
@@ -270,7 +267,6 @@
     saved: ['सेटिंग सेव हो गई', 'Settings saved']
   };
 
-  /* ---------- state ---------- */
   function createInitialAdminSecret() { return 'ADMIN2026'; }
   function createGeneratedAdminCode() { return 'ADM-' + String(1000 + Math.floor(Math.random() * 9000)); }
   function defaults() {
@@ -341,7 +337,6 @@
   var T = function (k) { var p = I18N[k] || MSG[k]; return !p ? k : (S.lang === 'en' ? p[1] : p[0]); };
   var M = function (k) { var p = MSG[k]; return !p ? k : (S.lang === 'en' ? p[1] : p[0]); };
 
-  /* ---------- Agent Registration & Approval Check ---------- */
   function findAgentRequest(contact) {
     var c = String(contact || '').trim().toLowerCase();
     for (var i = S.requests.length - 1; i >= 0; i--) {
@@ -360,7 +355,6 @@
     return false;
   }
 
-  /* ---------- Firebase Init & Multi-Device Sync ---------- */
   function initBoothFirebase() {
     try {
       if (!window.firebase) return null;
@@ -428,7 +422,6 @@
     ]).then(function () { save(); if (cur === 8) renderAdmin(); });
   }
 
-  /* ---------- EmailJS OTP Helper ---------- */
   function initEmailJsClient() {
     try {
       if (window.emailjs && typeof window.emailjs.init === 'function') {
@@ -480,7 +473,6 @@
     });
   }
 
-  /* ---------- Forgot Password OTP Modal Logic ---------- */
   function setLoginError(msg) {
     var el = $('loginError'); if (!el) return;
     if (!msg) { el.textContent = ''; el.classList.add('hidden'); return; }
@@ -598,7 +590,6 @@
     box.textContent = message;
   }
 
-  /* ---------- Room Code, Dynamic Tables & Firebase Presence Sync ---------- */
   function normalizeRoomCode(raw) { return String(raw || '').trim().toUpperCase().replace(/\s+/g, ''); }
   function safeRoomKey(code) { return normalizeRoomCode(code || 'DEFAULT').replace(/[.#$[\]/]/g, '_') || 'DEFAULT'; }
   function safeVoterKey(id) { return String(id || '').trim().replace(/[.#$[\]/]/g, '_'); }
@@ -767,7 +758,6 @@
     startHeartbeat();
   }
 
-  /* ---------- data model ---------- */
   var HEADER_MAP = {
     'booth no & name': 'booth', 'booth no & name (बूथ)': 'booth',
     'ward no': 'ward', 'ward no (वार्ड)': 'ward',
@@ -856,7 +846,6 @@
   function isOnline() { return !S.forceOffline && navigator.onLine !== false; }
   function canUndo(v) { return S.undoOn && v && v.status === 'Voted' && v.votedAt && (Date.now() - v.votedAt) < UNDO_MS; }
 
-  /* ---------- CSV parser & exporter ---------- */
   function parseCSV(text) {
     var rows = [], row = [], field = '', inQuotes = false, i = 0, s = String(text || '').replace(/^\uFEFF/, '');
     while (i < s.length) {
@@ -902,7 +891,6 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  /* ---------- voting actions ---------- */
   function pushTick(type, v) {
     if (applyingRemote) return;
     var entry = { type: type, status: type === 'mark' ? 'Voted' : 'Pending', id: v.id, desk: type === 'mark' ? (v.desk || S.desk) : '', ts: type === 'mark' ? (v.votedAt || Date.now()) : Date.now(), b: boothNo(v.booth), room: currentRoomCode() };
@@ -927,7 +915,6 @@
     pushTick('undo', v); save(); toast(M('undone')); refresh();
   }
 
-  /* ---------- UI plumbing ---------- */
   function toast(msg) {
     var t = $('toast'); if (!t) return;
     t.textContent = msg; t.classList.remove('hidden');
@@ -1001,7 +988,6 @@
     else if (cur === 6) renderTurnout(); else if (cur === 7) renderSettings(); else if (cur === 8) renderAdmin();
   }
 
-  /* ---------- screen 3: booth & ward ---------- */
   function renderBooth() {
     var sel = $('boothSelect'), booths = boothList();
     sel.innerHTML = booths.length ? booths.map(function (b) { return '<option value="' + esc(b) + '"' + (b === S.booth ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') : '<option value="">—</option>';
@@ -1013,7 +999,6 @@
     $('boothInfo').textContent = num(scoped().length) + ' / ' + num(S.voters.length) + ' ' + T('voterRecords');
   }
 
-  /* ---------- screen 4: smart search ---------- */
   function ageGroup(a) { return a <= 30 ? 'young' : a <= 50 ? 'middle' : 'senior'; }
   function hasActiveFilters() { return ui.status !== 'all' || ui.age !== 'all' || ui.gender !== 'all'; }
   function renderFilterPanel() {
@@ -1066,7 +1051,6 @@
     return '<div class="voter" data-open="' + esc(v.id) + '"><div><div class="vname"><span class="sno">W' + esc(v.ward) + ' • #' + esc(v.serial) + '</span>' + esc(v.name) + '</div><div class="vmeta">' + esc(rel) + ': ' + esc(v.guardian) + '</div><div class="vmeta">EPIC: ' + esc(v.epic) + ' • ' + esc(v.age) + '/' + esc(genderLabel(v.gender)) + '</div></div>' + right + '</div>';
   }
 
-  /* ---------- screen 5: voter details & slip ---------- */
   function slipText(v) {
     var rel = v.relation === 'पति' ? T('husband') : T('father'), L = [];
     if (S.slip.showCand && (S.slip.cand || S.slip.post)) L.push([S.slip.cand, S.slip.post].filter(Boolean).join(' — '));
@@ -1101,7 +1085,6 @@
     }
   }
 
-  /* ---------- screen 6: live turnout ---------- */
   function barRow(label, a, b, extra) { return '<div class="hrow"><span>' + esc(label) + '</span><div class="bar"><i style="width:' + Math.min(100, pct(a, b)) + '%"></i></div><span>' + esc(extra) + '</span></div>'; }
   function applyTurnoutTab() {
     qsa('#turnoutSubTabs [data-ttab]').forEach(function (b) { b.classList.toggle('active', b.dataset.ttab === turnoutTab); });
@@ -1151,7 +1134,6 @@
     $('prevCompareBox').innerHTML = barRow(T('currLabel'), nv, total, pctS(nv, total)) + '<p class="muted">' + esc(T('prevLabel')) + ': ' + esc(T('noResult')) + '</p>';
   }
 
-  /* ---------- sync & room controls ---------- */
   function syncNow() {
     if (!isOnline()) { toast(M('offlineQ')); return; }
     syncGlobalDataNow();
@@ -1222,48 +1204,99 @@
       }).catch(function () { toast(M('loadErr')); });
   }
 
-  /* ---------- screen 7: settings ---------- */
+  /* ---------- Friendly UI helpers (Switch + Clean Table Toolbar) ---------- */
+  function ensureToggleSwitchStyles() {
+    if ($('bmSwitchStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'bmSwitchStyle';
+    st.textContent =
+      '.bm-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}' +
+      '.bm-switch{position:relative;display:inline-block;width:52px;height:28px;flex:0 0 auto}' +
+      '.bm-switch input{opacity:0;width:0;height:0}' +
+      '.bm-slider{position:absolute;cursor:pointer;inset:0;background:#94a3b8;transition:.25s;border-radius:999px}' +
+      '.bm-slider:before{position:absolute;content:"";height:22px;width:22px;left:3px;bottom:3px;background:#fff;transition:.25s;border-radius:50%}' +
+      '.bm-switch input:checked + .bm-slider{background:#d97706}' +
+      '.bm-switch input:checked + .bm-slider:before{transform:translateX(24px)}' +
+      '.bm-table-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}' +
+      '.bm-alert{padding:10px 12px;border-radius:8px;background:rgba(2,132,199,.12);border:1px solid rgba(2,132,199,.35);font-size:13px}';
+    document.head.appendChild(st);
+  }
+  function upgradeOfflineCheckboxToSwitch() {
+    ensureToggleSwitchStyles();
+    var cb = $('setOffline');
+    if (!cb || cb.dataset.upgraded === '1') return;
+    cb.dataset.upgraded = '1';
+    var label = cb.closest('label');
+    var row = document.createElement('div');
+    row.className = 'bm-switch-row';
+    var textWrap = document.createElement('div');
+    textWrap.innerHTML = '<b>ऑफ़लाइन मोड</b><div class="muted" id="offlineSwitchHint">इंटरनेट बंद होने जैसा टेस्ट (वोट Queue में सेव होंगे)</div>';
+    var sw = document.createElement('label');
+    sw.className = 'bm-switch';
+    var slider = document.createElement('span');
+    slider.className = 'bm-slider';
+    sw.appendChild(cb);
+    sw.appendChild(slider);
+    row.appendChild(textWrap);
+    row.appendChild(sw);
+    if (label && label.parentNode) label.parentNode.replaceChild(row, label);
+  }
+
   function ensureRoomControlsInSettings() {
+    upgradeOfflineCheckboxToSwitch();
     var roomEl = $('roomCode'); if (!roomEl || $('roomCodeInput')) return;
     var host = roomEl.parentNode; if (!host) return;
     var wrap = document.createElement('div'); wrap.className = 'card'; wrap.style.marginTop = '8px';
     wrap.innerHTML =
-      '<div class="row-card" style="margin-bottom:8px"><span>Live Status</span><span id="roomConnStatusBadge" class="badge badge-warn">Disconnected</span></div>' +
-      '<label for="roomCodeInput">' + esc(T('roomCode')) + '</label>' +
-      '<div class="grid2"><input id="roomCodeInput" type="text" placeholder="जैसे B1-4829" style="text-transform:uppercase"><button id="copyRoomCodeBtn" type="button" class="btn btn-outline">Copy</button></div>' +
-      '<label style="margin-top:8px">' + esc(T('desk')) + ' (Auto-create / Custom Name)</label>' +
+      '<div class="row-card" style="margin-bottom:8px"><b>लाइव सिंक स्थिति</b><span id="roomConnStatusBadge" class="badge badge-warn">Disconnected</span></div>' +
+      '<label for="roomCodeInput">रूम कोड (अन्य डिवाइस जोड़ने के लिए)</label>' +
+      '<div class="grid2"><input id="roomCodeInput" type="text" placeholder="जैसे B50-4829" style="text-transform:uppercase"><button id="copyRoomCodeBtn" type="button" class="btn btn-outline">Copy</button></div>' +
+      '<label style="margin-top:10px">काउंटर / टेबल चुनें</label>' +
+      '<div class="muted" style="margin-bottom:6px">जिस टेबल पर क्लिक करेंगे, वोट उसी नाम से सेव होंगे।</div>' +
       '<div class="chips" id="deskChips"></div>' +
-      '<div class="grid2" style="margin-top:6px"><input id="customDeskInput" type="text" placeholder="नया टेबल नाम (जैसे Table D या Gate-1)"><button id="addCustomDeskBtn" type="button" class="btn btn-outline">+ Create Table</button></div>' +
-      '<button id="autoNextDeskBtn" type="button" class="btn btn-outline" style="margin-top:6px">Auto-Create Next Table (A → B → C → D…)</button>' +
-      '<p class="muted" id="roomLiveStatus" style="margin-top:6px"></p>';
+      '<div class="bm-table-toolbar">' +
+      '<input id="customDeskInput" type="text" placeholder="नया नाम (जैसे Table 1 या Gate-1)" style="flex:1;min-width:170px">' +
+      '<button id="addCustomDeskBtn" type="button" class="btn btn-primary">Create a New Table</button>' +
+      '<button id="autoNextDeskBtn" type="button" class="btn btn-outline">Auto Next</button>' +
+      '</div>' +
+      '<p class="muted" id="roomLiveStatus" style="margin-top:8px"></p>';
     host.parentNode.insertBefore(wrap, host.nextSibling);
-    if ($('copyRoomCodeBtn')) $('copyRoomCodeBtn').addEventListener('click', function () {
+
+    $('copyRoomCodeBtn').addEventListener('click', function () {
       var c = ($('roomCodeInput') && $('roomCodeInput').value) || currentRoomCode() || '';
       if (!c) { toast(M('enterRoomErr')); return; }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(function () { toast(M('copied') + ': ' + c); }).catch(function () { toast(c); });
       else toast(c);
     });
-    if ($('deskChips')) $('deskChips').addEventListener('click', function (e) {
+    $('deskChips').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-desk]'); if (!btn) return;
-      registerTableName(btn.dataset.desk); renderSettings(); toast(S.desk);
+      registerTableName(btn.dataset.desk); renderSettings(); toast('सक्रिय टेबल: ' + S.desk);
     });
-    if ($('addCustomDeskBtn')) $('addCustomDeskBtn').addEventListener('click', function () {
+    $('addCustomDeskBtn').addEventListener('click', function () {
       var raw = $('customDeskInput') ? $('customDeskInput').value : '';
       if (!raw || !raw.trim()) { toast(T('bad')); return; }
       var created = registerTableName(raw);
       if ($('customDeskInput')) $('customDeskInput').value = '';
       renderSettings(); toast(M('tableAddedMsg') + ' ' + created);
     });
-    if ($('autoNextDeskBtn')) $('autoNextDeskBtn').addEventListener('click', function () {
+    $('autoNextDeskBtn').addEventListener('click', function () {
       var nextName = nextAutoTableName(); registerTableName(nextName); renderSettings(); toast(M('tableAddedMsg') + ' ' + nextName);
     });
   }
   function renderSettings() {
     ensureRoomControlsInSettings();
     $('setLarge').checked = !!S.large; $('setLock').checked = !!S.lock; $('setOffline').checked = !!S.forceOffline; $('setUndo').checked = !!S.undoOn;
+    if ($('offlineSwitchHint')) {
+      $('offlineSwitchHint').textContent = S.forceOffline
+        ? 'चालू (ON): अभी वोट ऑफ़लाइन Queue में सेव हो रहे हैं'
+        : 'बंद (OFF): इंटरनेट उपलब्ध होने पर सीधे सिंक हो रहे हैं';
+    }
     qsa('#setConn [data-conn]').forEach(function (b) { b.classList.toggle('active', b.dataset.conn === S.conn); });
     var allTables = getAllTableNames();
-    if ($('deskChips')) $('deskChips').innerHTML = allTables.map(function (tName) { return '<button type="button" class="chip' + (tName === S.desk ? ' active' : '') + '" data-desk="' + esc(tName) + '">' + esc(tName) + '</button>'; }).join('');
+    if ($('deskChips')) $('deskChips').innerHTML = allTables.map(function (tName) {
+      var activeTag = tName === S.desk ? ' ✓' : '';
+      return '<button type="button" class="chip' + (tName === S.desk ? ' active' : '') + '" data-desk="' + esc(tName) + '">' + esc(tName + activeTag) + '</button>';
+    }).join('');
     $('isoBanner').textContent = S.lock ? T('locked') + ' ' + boothNo(S.booth) + ' • ' + T('isolate').split('(')[0] : T('isolate');
     var code = currentRoomCode(); $('roomCode').textContent = code || '—';
     if ($('roomCodeInput') && document.activeElement !== $('roomCodeInput')) $('roomCodeInput').value = code || '';
@@ -1283,7 +1316,6 @@
     if ($('syncDeskStats')) $('syncDeskStats').textContent = S.desk + ' — ' + tb.tables.map(function (tName) { return tName + ': ' + (tb.counts[tName] || 0); }).join(' | ');
   }
 
-  /* ---------- screen 8: admin section ---------- */
   function ensureAdminOtpAndCodeControls() {
     var pinInput = $('admNewPin'), savePinBtn = $('admSavePinBtn');
     if (!pinInput || !savePinBtn || $('admOtpSection')) return;
@@ -1351,7 +1383,6 @@
     }).join('');
   }
 
-  /* ---------- events & boot ---------- */
   function bindEvents() {
     if ($('backBtn')) $('backBtn').addEventListener('click', function () {
       if (cur === 5) show(4); else if (cur === 2) show(1); else if (cur === 8) show(hasValidSession() ? 7 : 1); else show(4);
@@ -1367,7 +1398,6 @@
     qsa('#modeRow [data-mode]').forEach(function (b) { b.addEventListener('click', function () { S.theme.mode = b.dataset.mode; save(); applyTheme(); }); });
     qsa('#familyRow [data-family]').forEach(function (b) { b.addEventListener('click', function () { S.theme.family = b.dataset.family; save(); applyTheme(); }); });
 
-    /* Updated Login Form (#loginId + #loginPassword) */
     if ($('loginForm')) $('loginForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var contact = String(($('loginId') && $('loginId').value) || '').trim();
@@ -1390,7 +1420,6 @@
       if (isOnline()) syncGlobalDataNow().then(runLoginCheck); else runLoginCheck();
     });
 
-    /* Forgot Password & OTP Modal Events */
     if ($('forgotPassBtn')) $('forgotPassBtn').addEventListener('click', openForgotPasswordModal);
     if ($('otpModalClose')) $('otpModalClose').addEventListener('click', closeOtpModal);
     if ($('otpResendBtn')) $('otpResendBtn').addEventListener('click', openForgotPasswordModal);
@@ -1434,7 +1463,6 @@
     if ($('openAdminLoginBtn')) $('openAdminLoginBtn').addEventListener('click', promptAdminAccess);
     if ($('openAdminSettingsBtn')) $('openAdminSettingsBtn').addEventListener('click', promptAdminAccess);
 
-    /* Updated Registration Form (#regDeskName + password) */
     if ($('regForm')) $('regForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var name = ($('regName').value || '').trim(), mob = ($('regMobile').value || '').trim(), em = ($('regEmail').value || '').trim();
@@ -1505,7 +1533,6 @@
     if ($('exportWaBtn')) $('exportWaBtn').addEventListener('click', function () { openModal({ title: T('exportWa'), text: exportTicks(), readonly: true, ok: null }); });
     if ($('importWaBtn')) $('importWaBtn').addEventListener('click', function () { openModal({ title: T('importWa'), body: '<p>' + esc(T('importWa')) + '</p>', text: '', readonly: false, ok: T('connect'), onOk: function (val) { importTicks(val); } }); });
 
-    /* Admin actions */
     if ($('admReloadSheetBtn')) $('admReloadSheetBtn').addEventListener('click', function () { loadFromSheetUrl($('admSheetUrl').value); });
     if ($('admExportCsvBtn')) $('admExportCsvBtn').addEventListener('click', exportVotersCSV);
     if ($('csvInput')) $('csvInput').addEventListener('change', function () {
@@ -1557,7 +1584,6 @@
     window.addEventListener('beforeunload', function () { if (S.roomConnected) disconnectRoom(true); });
   }
 
-  /* ---------- init ---------- */
   load(); applyTheme(); applyI18n(); bindEvents(); initBoothFirebase(); initEmailJsClient();
   if (isOnline()) { bindGlobalFirebaseSync(); syncGlobalDataNow(); if (S.roomConnected) bindRoomListener(); }
   show(0);
